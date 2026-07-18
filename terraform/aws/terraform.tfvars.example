@@ -1,0 +1,7 @@
+aws_region      = "us-east-1"
+domain_name     = "api.reportamty.com"
+hosted_zone_id  = "Z0123456789ABCDEFGHIJ"   # ID de tu zona Route53
+container_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/reporta-mty-backend:latest"
+db_password     = "CAMBIA_ESTA_CONTRASENA"
+desired_count   = 2
+multi_az        = true

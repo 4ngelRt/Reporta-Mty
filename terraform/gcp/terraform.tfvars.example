@@ -1,0 +1,8 @@
+project_id      = "reporta-mty-project"
+region          = "us-central1"
+domain_name     = "api.reportamty.com"
+dns_zone_name   = "reportamty-zone"
+container_image = "us-central1-docker.pkg.dev/reporta-mty-project/reporta-repo/backend:latest"
+db_password     = "CAMBIA_ESTA_CONTRASENA"
+min_instances   = 2
+max_instances   = 10

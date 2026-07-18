@@ -1,0 +1,43 @@
+// ============================================================
+//  storage.rules — Reporta MTY
+//  Reglas de seguridad de Firebase Storage
+//
+//  CONTEXTO: configuracion.html sube fotos de perfil a la ruta
+//  'perfiles/{uid}', pero el proyecto no traía reglas de Storage.
+//  Por defecto, un bucket de Firebase sin reglas personalizadas
+//  puede quedar completamente abierto o completamente cerrado según
+//  el modo elegido al crear el proyecto; estas reglas lo fijan de
+//  forma explícita: cada usuario solo puede escribir su propia foto,
+//  con límite de tamaño y tipo de archivo, y solo usuarios
+//  autenticados pueden leer las imágenes.
+//
+//  Cómo desplegar:
+//    firebase deploy --only storage
+// ============================================================
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    match /perfiles/{userId} {
+      // Lectura: cualquier usuario autenticado (las fotos se muestran
+      // en reportes y listados de la app).
+      allow read: if request.auth != null;
+
+      // Escritura: solo el propio usuario, y solo si el archivo es
+      // una imagen de máximo 5MB (igual al límite ya validado en el
+      // cliente en configuracion.html — aquí se aplica también en
+      // servidor, que es lo que realmente lo hace seguro).
+      allow write: if request.auth != null &&
+        request.auth.uid == userId &&
+        request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+    }
+
+    // Cualquier otra ruta queda denegada por defecto.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

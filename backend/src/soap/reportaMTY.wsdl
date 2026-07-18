@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  reportaMTY.wsdl
+  ─────────────────────────────────────────────────────────────────
+  Contrato WSDL del servicio SOAP de Reporta MTY.
+
+  Este servicio SOAP complementa a la API REST (routes/reportes.js,
+  routes/estadisticas.js): usa la MISMA base de datos PostgreSQL, solo
+  que expuesta con el protocolo SOAP (envoltura XML, WSDL como
+  contrato) en lugar de JSON sobre HTTP verbs.
+
+  Estilo: rpc/encoded (el más simple y el que usan la mayoría de los
+  tutoriales/clientes SOAP clásicos, incluyendo SOAP-UI y clientes
+  generados automáticamente).
+
+  Cómo probarlo:
+    - WSDL:      http://localhost:3000/wsdl?wsdl
+    - Con SOAP-UI: "New SOAP Project" → pega esa URL → importa las 3
+      operaciones automáticamente.
+    - Con curl (sin herramientas especiales), ver ejemplos en
+      docs/SOAP.md
+-->
+<definitions name="ReportaMTYService"
+   targetNamespace="urn:reportamty-soap"
+   xmlns="http://schemas.xmlsoap.org/wsdl/"
+   xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+   xmlns:tns="urn:reportamty-soap"
+   xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ═══════════ MENSAJES ═══════════ -->
+
+  <!-- Operación 1: obtener un reporte por su id -->
+  <message name="ObtenerReportePorIdRequest">
+    <part name="id" type="xsd:int"/>
+  </message>
+  <message name="ObtenerReportePorIdResponse">
+    <part name="id" type="xsd:int"/>
+    <part name="titulo" type="xsd:string"/>
+    <part name="descripcion" type="xsd:string"/>
+    <part name="categoria" type="xsd:string"/>
+    <part name="estado" type="xsd:string"/>
+    <part name="latitud" type="xsd:double"/>
+    <part name="longitud" type="xsd:double"/>
+    <part name="fechaCreacion" type="xsd:string"/>
+  </message>
+
+  <!-- Operación 2: contar reportes por estado -->
+  <message name="ContarReportesPorEstadoRequest">
+    <part name="estado" type="xsd:string"/>
+  </message>
+  <message name="ContarReportesPorEstadoResponse">
+    <part name="estado" type="xsd:string"/>
+    <part name="total" type="xsd:int"/>
+  </message>
+
+  <!-- Operación 3: resumen general (sin parámetros) -->
+  <message name="ObtenerResumenGeneralRequest"/>
+  <message name="ObtenerResumenGeneralResponse">
+    <part name="totalReportes" type="xsd:int"/>
+    <part name="totalPendientes" type="xsd:int"/>
+    <part name="totalResueltos" type="xsd:int"/>
+    <part name="resumenPorCategoriaJSON" type="xsd:string"/>
+  </message>
+
+  <!-- ═══════════ PORT TYPE (interfaz del servicio) ═══════════ -->
+  <portType name="ReportaMTY_PortType">
+    <operation name="ObtenerReportePorId">
+      <input message="tns:ObtenerReportePorIdRequest"/>
+      <output message="tns:ObtenerReportePorIdResponse"/>
+    </operation>
+    <operation name="ContarReportesPorEstado">
+      <input message="tns:ContarReportesPorEstadoRequest"/>
+      <output message="tns:ContarReportesPorEstadoResponse"/>
+    </operation>
+    <operation name="ObtenerResumenGeneral">
+      <input message="tns:ObtenerResumenGeneralRequest"/>
+      <output message="tns:ObtenerResumenGeneralResponse"/>
+    </operation>
+  </portType>
+
+  <!-- ═══════════ BINDING (protocolo: SOAP sobre HTTP, rpc/encoded) ═══════════ -->
+  <binding name="ReportaMTY_Binding" type="tns:ReportaMTY_PortType">
+    <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+    <operation name="ObtenerReportePorId">
+      <soap:operation soapAction="urn:reportamty-soap#ObtenerReportePorId"/>
+      <input>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </input>
+      <output>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </output>
+    </operation>
+
+    <operation name="ContarReportesPorEstado">
+      <soap:operation soapAction="urn:reportamty-soap#ContarReportesPorEstado"/>
+      <input>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </input>
+      <output>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </output>
+    </operation>
+
+    <operation name="ObtenerResumenGeneral">
+      <soap:operation soapAction="urn:reportamty-soap#ObtenerResumenGeneral"/>
+      <input>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </input>
+      <output>
+        <soap:body use="encoded" namespace="urn:reportamty-soap"
+          encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/>
+      </output>
+    </operation>
+  </binding>
+
+  <!-- ═══════════ SERVICE (dónde vive) ═══════════ -->
+  <service name="ReportaMTY_Service">
+    <documentation>
+      Servicio SOAP de Reporta MTY: consultas sobre reportes ciudadanos
+      y estadísticas, respaldadas por PostgreSQL.
+    </documentation>
+    <port binding="tns:ReportaMTY_Binding" name="ReportaMTY_Port">
+      <soap:address location="http://localhost:3000/wsdl"/>
+    </port>
+  </service>
+
+</definitions>

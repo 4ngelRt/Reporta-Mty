@@ -1,0 +1,8 @@
+# Política de divulgación de vulnerabilidades - Reporta MTY
+# Generado conforme al estándar RFC 9116 (securitytxt.org)
+
+Contact: mailto:security@reportamty.example.com
+Expires: 2027-01-01T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://4ngelrt.github.io/reporta-mty/.well-known/security.txt
+Policy: https://4ngelrt.github.io/reporta-mty/politica-seguridad.html

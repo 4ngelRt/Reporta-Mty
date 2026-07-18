@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://raw.githubusercontent.com https://*.tile.openstreetmap.org https://firebasestorage.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com wss://*.firebaseio.com https://www.google.com; frame-src https://reportamty.firebaseapp.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuración - Reporta MTY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:        #060e1c;
+  --surface:   #0c1829;
+  --surface2:  #101f35;
+  --border:    rgba(255,255,255,0.07);
+  --blue:      #1d6ef5;
+  --blue-glow: rgba(29,110,245,0.35);
+  --cyan:      #00c8ff;
+  --green:     #00e676;
+  --yellow:    #ffd740;
+  --red:       #ff4c6a;
+  --text:      #e8edf5;
+  --muted:     rgba(232,237,245,0.45);
+  --sidebar-w: 220px;
+  --radius:    14px;
+  --transition: 0.2s ease;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+.app-container { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  flex-shrink: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+.logo {
+  padding: 20px 16px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px;
+}
+.logo h2 { font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
+.logo h2 span { color: var(--cyan); }
+
+.profile-card {
+  padding: 20px 16px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar-ring { position: relative; width: 68px; height: 68px; }
+.avatar-ring::before {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%;
+  background: conic-gradient(var(--blue), var(--cyan), var(--blue));
+  animation: spin 4s linear infinite; z-index: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.sidebar-avatar {
+  position: relative; z-index: 1;
+  width: 62px; height: 62px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--surface); background: var(--surface2);
+}
+.profile-info { text-align: center; }
+.profile-info h2 { font-size: 0.9rem; font-weight: 700; }
+.profile-info p  { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+.nav-menu { padding: 14px 10px 8px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 10px;
+  color: var(--muted); text-decoration: none;
+  font-size: 0.87rem; font-weight: 500;
+  transition: background var(--transition), color var(--transition);
+}
+.nav-item:hover { background: rgba(29,110,245,0.1); color: var(--text); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(29,110,245,0.25), rgba(0,200,255,0.08));
+  color: #fff; border-left: 3px solid var(--blue);
+}
+
+.logout-button {
+  margin: 12px 12px 16px; padding: 10px 0;
+  width: calc(100% - 24px);
+  border: 1px solid rgba(255,76,106,0.35); border-radius: 9px;
+  background: rgba(255,76,106,0.07); color: var(--red);
+  font-size: 0.83rem; font-weight: 600; font-family: 'Inter', sans-serif;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background var(--transition), transform var(--transition);
+}
+.logout-button:hover { background: rgba(255,76,106,0.16); transform: translateY(-1px); }
+
+/* ── MAIN ── */
+.main-content {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.07) transparent;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(6,14,28,0.9); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 62px; display: flex; align-items: center; justify-content: space-between;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.topbar h1 i { color: var(--cyan); }
+
+/* ── PAGE CONTENT ── */
+.page-body { padding: 24px 28px 40px; }
+
+/* ── SECTION TABS ── */
+.config-tabs {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 5px;
+}
+.ctab {
+  flex: 1; padding: 10px 12px; border: none;
+  border-radius: 9px; background: transparent;
+  color: var(--muted); font-size: 0.83rem; font-weight: 600;
+  font-family: 'Inter', sans-serif; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: all var(--transition);
+}
+.ctab:hover { color: var(--text); }
+.ctab.active { background: var(--surface2); color: var(--cyan); box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+
+.config-section { display: none; }
+.config-section.active { display: block; }
+
+/* ── GRID CARDS ── */
+.cards-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.cards-grid.single { grid-template-columns: 1fr; }
+.cards-grid.triple { grid-template-columns: repeat(3, 1fr); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px;
+}
+.card-title {
+  font-size: 0.83rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title i { color: var(--cyan); }
+
+/* ── AVATAR UPLOAD ── */
+.avatar-upload-area {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.avatar-preview-wrap {
+  position: relative; width: 110px; height: 110px; cursor: pointer;
+}
+.avatar-preview-wrap::after {
+  content: '📷';
+  position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; opacity: 0;
+  transition: opacity var(--transition);
+}
+.avatar-preview-wrap:hover::after { opacity: 1; }
+.avatar-preview-ring {
+  position: absolute; inset: -4px; border-radius: 50%;
+  background: conic-gradient(var(--blue), var(--cyan), var(--blue));
+  animation: spin 4s linear infinite; z-index: 0;
+}
+#previewImg {
+  position: relative; z-index: 1;
+  width: 102px; height: 102px; border-radius: 50%;
+  object-fit: cover; border: 3px solid var(--surface);
+  background: var(--surface2); display: block;
+}
+#fotoInput { display: none; }
+
+.upload-hint { font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+.btn-upload {
+  width: 100%; padding: 11px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border: none; border-radius: 10px;
+  color: #fff; font-size: 0.88rem; font-weight: 700;
+  font-family: 'Inter', sans-serif; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 14px var(--blue-glow);
+  transition: opacity var(--transition), transform var(--transition);
+}
+.btn-upload:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-upload:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* progress bar */
+.upload-progress {
+  width: 100%; height: 5px; background: var(--border);
+  border-radius: 3px; overflow: hidden; display: none;
+}
+.upload-progress-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  border-radius: 3px; transition: width 0.3s ease;
+}
+
+/* ── FORM FIELDS ── */
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block; font-size: 0.77rem; font-weight: 600;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 7px;
+}
+.input-wrap { position: relative; }
+.input-wrap .icon {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  color: rgba(255,255,255,0.3); font-size: 0.85rem; pointer-events: none;
+}
+.input-wrap input, .input-wrap select, .input-wrap textarea {
+  width: 100%; padding: 11px 14px 11px 38px;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-size: 0.9rem; font-family: 'Inter', sans-serif;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  appearance: none;
+}
+.input-wrap input:focus, .input-wrap select:focus, .input-wrap textarea:focus {
+  outline: none; border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+  background: rgba(16,31,53,0.8);
+}
+.input-wrap input::placeholder, .input-wrap textarea::placeholder { color: rgba(255,255,255,0.2); }
+.input-wrap .eye-btn {
+  position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; padding: 0; width: auto; font-size: 0.85rem;
+}
+.input-wrap .eye-btn:hover { color: var(--text); }
+
+/* no icon variant */
+.input-wrap.no-icon input, .input-wrap.no-icon select, .input-wrap.no-icon textarea {
+  padding-left: 14px;
+}
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.btn-save {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border: none; border-radius: 10px;
+  color: #fff; font-size: 0.9rem; font-weight: 700;
+  font-family: 'Inter', sans-serif; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 14px var(--blue-glow);
+  margin-top: 6px;
+  transition: opacity var(--transition), transform var(--transition);
+}
+.btn-save:hover { opacity: 0.88; transform: translateY(-1px); }
+
+.btn-danger-full {
+  width: 100%; padding: 12px;
+  background: rgba(255,76,106,0.08);
+  border: 1px solid rgba(255,76,106,0.3); border-radius: 10px;
+  color: var(--red); font-size: 0.9rem; font-weight: 700;
+  font-family: 'Inter', sans-serif; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 8px;
+  transition: background var(--transition);
+}
+.btn-danger-full:hover { background: rgba(255,76,106,0.18); }
+
+/* ── TOGGLE ROWS ── */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+.toggle-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; }
+.toggle-info p  { font-size: 0.76rem; color: var(--muted); }
+
+.toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 24px; cursor: pointer; transition: background 0.25s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute;
+  width: 18px; height: 18px; left: 3px; top: 50%;
+  transform: translateY(-50%); border-radius: 50%;
+  background: var(--muted); transition: transform 0.25s, background 0.25s;
+}
+.toggle input:checked + .toggle-slider { background: rgba(29,110,245,0.3); border-color: var(--blue); }
+.toggle input:checked + .toggle-slider::before { transform: translate(20px, -50%); background: var(--cyan); }
+
+/* ── DANGER ZONE ── */
+.danger-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid var(--border); gap: 16px;
+}
+.danger-row:last-child { border-bottom: none; }
+.danger-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; }
+.danger-info p  { font-size: 0.76rem; color: var(--muted); }
+.btn-sm-danger {
+  padding: 7px 16px; border-radius: 8px; flex-shrink: 0;
+  border: 1px solid rgba(255,76,106,0.3);
+  background: rgba(255,76,106,0.08); color: var(--red);
+  font-size: 0.8rem; font-weight: 600; font-family: 'Inter', sans-serif;
+  cursor: pointer; transition: background var(--transition);
+}
+.btn-sm-danger:hover { background: rgba(255,76,106,0.18); }
+.btn-sm-neutral {
+  padding: 7px 16px; border-radius: 8px; flex-shrink: 0;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--muted); font-size: 0.8rem; font-weight: 600;
+  font-family: 'Inter', sans-serif; cursor: pointer; transition: all var(--transition);
+}
+.btn-sm-neutral:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+/* ── THEME PICKER ── */
+.theme-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.theme-opt {
+  width: 44px; height: 44px; border-radius: 10px; cursor: pointer;
+  border: 2px solid transparent; transition: border-color var(--transition), transform var(--transition);
+  position: relative;
+}
+.theme-opt:hover { transform: scale(1.08); }
+.theme-opt.selected { border-color: var(--cyan); }
+.theme-opt.selected::after {
+  content: '✓'; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; font-weight: 800; color: #fff;
+}
+.theme-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; text-align: center; }
+
+/* ── PRIVACY LEVEL ── */
+.privacy-options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.privacy-opt {
+  flex: 1; min-width: 90px; padding: 10px 8px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  background: var(--surface2); cursor: pointer;
+  text-align: center; transition: all var(--transition);
+}
+.privacy-opt:hover { border-color: rgba(255,255,255,0.2); }
+.privacy-opt.selected { border-color: var(--cyan); background: rgba(0,200,255,0.08); }
+.privacy-opt .popt-icon { font-size: 1.3rem; margin-bottom: 4px; }
+.privacy-opt .popt-label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+.privacy-opt.selected .popt-label { color: var(--cyan); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.86rem; font-weight: 500;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  z-index: 500; transform: translateY(80px); opacity: 0;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  max-width: 320px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: rgba(0,230,118,0.35); }
+.toast.error   { border-color: rgba(255,76,106,0.35); }
+
+/* ── CONFIRM MODAL ── */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+  z-index: 300; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-backdrop.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 28px; width: 360px; max-width: 94vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  transform: translateY(16px); transition: transform 0.25s;
+}
+.modal-backdrop.open .modal { transform: translateY(0); }
+.modal-icon { font-size: 2.2rem; margin-bottom: 10px; }
+.modal h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+.modal p  { font-size: 0.83rem; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+.modal-actions { display: flex; gap: 10px; }
+.modal-cancel {
+  flex: 1; padding: 11px; border-radius: 9px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); font-size: 0.85rem; font-weight: 600;
+  font-family: 'Inter', sans-serif; cursor: pointer; transition: all var(--transition);
+}
+.modal-cancel:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+.modal-confirm {
+  flex: 1; padding: 11px; border-radius: 9px; border: none;
+  background: var(--red); color: #fff;
+  font-size: 0.85rem; font-weight: 700; font-family: 'Inter', sans-serif;
+  cursor: pointer; transition: opacity var(--transition);
+}
+.modal-confirm:hover { opacity: 0.85; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.07); border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .cards-grid { grid-template-columns: 1fr; }
+  .cards-grid.triple { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  :root { --sidebar-w: 60px; }
+  .logo h2, .profile-info, .nav-item span, .logout-button span { display: none; }
+  .nav-item { justify-content: center; }
+}
+</style>
+</head>
+
+<body>
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">📍</div>
+      <h2>Reporta <span>MTY</span></h2>
+    </div>
+
+    <div class="profile-card">
+      <div class="avatar-ring">
+        <img src="user-avatar.png" class="sidebar-avatar" id="sidebarAvatar"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 62 62%22%3E%3Ccircle cx=%2231%22 cy=%2231%22 r=%2231%22 fill=%22%230c1829%22/%3E%3Ccircle cx=%2231%22 cy=%2224%22 r=%2211%22 fill=%22%231d6ef5%22/%3E%3Cellipse cx=%2231%22 cy=%2256%22 rx=%2219%22 ry=%2213%22 fill=%22%221d6ef5%22/%3E%3C/svg%3E'">
+      </div>
+      <div class="profile-info">
+        <h2 id="sidebarName">Usuario</h2>
+        <p id="sidebarEmail">correo@email.com</p>
+      </div>
+    </div>
+
+    <div class="nav-menu">
+      <a href="dashboard.html" class="nav-item">🗺️ <span>Mapa</span></a>
+      <a href="perfil.html"    class="nav-item">👤 <span>Perfil</span></a>
+      <a href="estadisticas.html" class="nav-item">📊 <span>Estadísticas</span></a>
+      <a href="configuracion.html" class="nav-item active">⚙️ <span>Configuración</span></a>
+    </div>
+
+    <button class="logout-button" id="logoutButton">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Cerrar sesión</span>
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <div class="topbar">
+      <h1><i class="fa-solid fa-gear"></i> Configuración</h1>
+    </div>
+
+    <div class="page-body">
+
+      <!-- TABS -->
+      <div class="config-tabs">
+        <button class="ctab active" data-sec="perfil">
+          <i class="fa-solid fa-user"></i> Perfil
+        </button>
+        <button class="ctab" data-sec="seguridad">
+          <i class="fa-solid fa-shield-halved"></i> Seguridad
+        </button>
+        <button class="ctab" data-sec="notificaciones">
+          <i class="fa-solid fa-bell"></i> Notificaciones
+        </button>
+        <button class="ctab" data-sec="apariencia">
+          <i class="fa-solid fa-palette"></i> Apariencia
+        </button>
+        <button class="ctab" data-sec="privacidad">
+          <i class="fa-solid fa-lock"></i> Privacidad
+        </button>
+      </div>
+
+      <!-- ══════ SECCIÓN: PERFIL ══════ -->
+      <div class="config-section active" id="sec-perfil">
+        <div class="cards-grid">
+
+          <!-- Foto de perfil -->
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-camera"></i> Foto de perfil</div>
+            <div class="avatar-upload-area">
+              <div class="avatar-preview-wrap" onclick="document.getElementById('fotoInput').click()">
+                <div class="avatar-preview-ring"></div>
+                <img src="user-avatar.png" id="previewImg"
+                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 102 102%22%3E%3Ccircle cx=%2251%22 cy=%2251%22 r=%2251%22 fill=%22%230c1829%22/%3E%3Ccircle cx=%2251%22 cy=%2240%22 r=%2218%22 fill=%22%231d6ef5%22/%3E%3Cellipse cx=%2251%22 cy=%2292%22 rx=%2230%22 ry=%2220%22 fill=%22%221d6ef5%22/%3E%3C/svg%3E'">
+              </div>
+              <input type="file" id="fotoInput" accept="image/*" onchange="previewImage(event)">
+              <p class="upload-hint">Haz clic en la foto para seleccionar<br>JPG, PNG o GIF · Máx 5MB</p>
+              <div class="upload-progress" id="uploadProgress">
+                <div class="upload-progress-bar" id="uploadProgressBar"></div>
+              </div>
+              <button class="btn-upload" id="btnSubir" onclick="subirFoto()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Subir foto
+              </button>
+            </div>
+          </div>
+
+          <!-- Información personal -->
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-id-card"></i> Información personal</div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nombre</label>
+                <div class="input-wrap">
+                  <i class="fa-solid fa-user icon"></i>
+                  <input type="text" id="nombre" placeholder="Tu nombre">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Apellido</label>
+                <div class="input-wrap">
+                  <i class="fa-solid fa-user icon"></i>
+                  <input type="text" id="apellido" placeholder="Tu apellido">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Correo electrónico</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-envelope icon"></i>
+                <input type="email" id="correo" placeholder="correo@gmail.com">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Teléfono</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-phone icon"></i>
+                <input type="tel" id="telefono" placeholder="+52 81 0000 0000">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Colonia / Barrio</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-map-pin icon"></i>
+                <input type="text" id="colonia" placeholder="Tu colonia en MTY">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Bio breve</label>
+              <div class="input-wrap no-icon">
+                <textarea id="bio" rows="2" placeholder="Cuéntanos algo de ti..."></textarea>
+              </div>
+            </div>
+
+            <button class="btn-save" onclick="guardarDatos()">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════ SECCIÓN: SEGURIDAD ══════ -->
+      <div class="config-section" id="sec-seguridad">
+        <div class="cards-grid">
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-key"></i> Cambiar contraseña</div>
+
+            <div class="form-group">
+              <label>Contraseña actual</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock icon"></i>
+                <input type="password" id="pwdActual" placeholder="••••••••">
+                <button class="eye-btn" onclick="togglePwd('pwdActual', this)"><i class="fa-solid fa-eye"></i></button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Nueva contraseña</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock icon"></i>
+                <input type="password" id="pwdNueva" placeholder="Mínimo 8 caracteres"
+                  oninput="checkPwdStrength(this.value)">
+                <button class="eye-btn" onclick="togglePwd('pwdNueva', this)"><i class="fa-solid fa-eye"></i></button>
+              </div>
+              <!-- strength bar -->
+              <div style="margin-top:8px;">
+                <div style="height:4px;background:var(--border);border-radius:3px;overflow:hidden;">
+                  <div id="pwdBar" style="height:100%;width:0%;border-radius:3px;transition:width 0.3s,background 0.3s;"></div>
+                </div>
+                <p id="pwdLabel" style="font-size:0.72rem;color:var(--muted);margin-top:4px;"></p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Confirmar contraseña</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock icon"></i>
+                <input type="password" id="pwdConfirm" placeholder="Repite la contraseña">
+                <button class="eye-btn" onclick="togglePwd('pwdConfirm', this)"><i class="fa-solid fa-eye"></i></button>
+              </div>
+            </div>
+
+            <button class="btn-save" onclick="cambiarPassword()">
+              <i class="fa-solid fa-shield-halved"></i> Actualizar contraseña
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-mobile-screen"></i> Sesiones activas</div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <h4>Verificación en 2 pasos</h4>
+                <p>Añade una capa extra de seguridad con SMS</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" onchange="showToast('🔒 2FA ' + (this.checked?'activado':'desactivado'), 'success')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <h4>Alertas de inicio de sesión</h4>
+                <p>Recibe un correo si alguien entra a tu cuenta</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked onchange="showToast('✅ Preferencia guardada', 'success')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row" style="border:none;padding-bottom:0;">
+              <div class="toggle-info">
+                <h4>Cerrar sesiones remotas</h4>
+                <p>Desconectar todos los dispositivos vinculados</p>
+              </div>
+              <button class="btn-sm-neutral" onclick="showToast('✅ Sesiones cerradas en otros dispositivos', 'success')">Cerrar todo</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════ SECCIÓN: NOTIFICACIONES ══════ -->
+      <div class="config-section" id="sec-notificaciones">
+        <div class="cards-grid">
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-bell"></i> Notificaciones push</div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Mis reportes</h4><p>Cambios de estado en reportes que creaste</p></div>
+              <label class="toggle"><input type="checkbox" checked onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Reportes cercanos</h4><p>Incidencias a menos de 500m de ti</p></div>
+              <label class="toggle"><input type="checkbox" checked onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Apoyos recibidos</h4><p>Cuando alguien apoya tu reporte</p></div>
+              <label class="toggle"><input type="checkbox" onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Nuevos logros</h4><p>Notificación al desbloquear un logro</p></div>
+              <label class="toggle"><input type="checkbox" checked onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-envelope"></i> Notificaciones por correo</div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Resumen semanal</h4><p>Un resumen de actividad cada lunes</p></div>
+              <label class="toggle"><input type="checkbox" checked onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Alertas urgentes</h4><p>Solo reportes marcados como críticos</p></div>
+              <label class="toggle"><input type="checkbox" onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Novedades del sistema</h4><p>Actualizaciones y nuevas funciones</p></div>
+              <label class="toggle"><input type="checkbox" onchange="toast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row" style="border:none;padding-bottom:0;">
+              <div class="toggle-info"><h4>Frecuencia de resumen</h4><p>Cada cuánto recibes el resumen</p></div>
+              <div class="input-wrap no-icon" style="width:130px;">
+                <select>
+                  <option>Semanal</option>
+                  <option>Quincenal</option>
+                  <option>Mensual</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════ SECCIÓN: APARIENCIA ══════ -->
+      <div class="config-section" id="sec-apariencia">
+        <div class="cards-grid">
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-circle-half-stroke"></i> Tema de la app</div>
+            <div class="toggle-row" style="border:none;padding:0 0 16px;">
+              <div class="toggle-info"><h4>Modo oscuro</h4><p>Interfaz con fondo oscuro (recomendado)</p></div>
+              <label class="toggle">
+                <input type="checkbox" checked onchange="showToast('🌙 Modo oscuro ' + (this.checked?'activado':'desactivado'), 'success')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="card-title" style="margin-top:8px;"><i class="fa-solid fa-droplet"></i> Color de acento</div>
+            <div class="theme-grid">
+              <div>
+                <div class="theme-opt selected" style="background:linear-gradient(135deg,#1d6ef5,#00c8ff);" onclick="selectTheme(this)"></div>
+                <p class="theme-label">Azul</p>
+              </div>
+              <div>
+                <div class="theme-opt" style="background:linear-gradient(135deg,#7c3aed,#a855f7);" onclick="selectTheme(this)"></div>
+                <p class="theme-label">Morado</p>
+              </div>
+              <div>
+                <div class="theme-opt" style="background:linear-gradient(135deg,#00e676,#00bfa5);" onclick="selectTheme(this)"></div>
+                <p class="theme-label">Verde</p>
+              </div>
+              <div>
+                <div class="theme-opt" style="background:linear-gradient(135deg,#ff7043,#ffd740);" onclick="selectTheme(this)"></div>
+                <p class="theme-label">Naranja</p>
+              </div>
+              <div>
+                <div class="theme-opt" style="background:linear-gradient(135deg,#ff4c6a,#ff9100);" onclick="selectTheme(this)"></div>
+                <p class="theme-label">Rojo</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-text-height"></i> Tamaño de texto</div>
+            <div class="toggle-row" style="border:none;padding:0 0 16px;">
+              <div class="toggle-info"><h4>Texto compacto</h4><p>Muestra más contenido en pantalla</p></div>
+              <label class="toggle">
+                <input type="checkbox" onchange="showToast('✅ Preferencia guardada', 'success')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="card-title" style="margin-top:8px;"><i class="fa-solid fa-map"></i> Vista del mapa</div>
+            <div class="form-group" style="margin-bottom:0;">
+              <div class="input-wrap no-icon">
+                <select onchange="showToast('🗺️ Vista del mapa actualizada', 'success')">
+                  <option>Estándar (OpenStreetMap)</option>
+                  <option>Satélite</option>
+                  <option>Oscuro (CartoDB Dark)</option>
+                  <option>Sin etiquetas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-title" style="margin-top:18px;"><i class="fa-solid fa-language"></i> Idioma</div>
+            <div class="form-group" style="margin-bottom:0;">
+              <div class="input-wrap no-icon">
+                <select onchange="showToast('🌐 Idioma actualizado', 'success')">
+                  <option>Español (México)</option>
+                  <option>English</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════ SECCIÓN: PRIVACIDAD ══════ -->
+      <div class="config-section" id="sec-privacidad">
+        <div class="cards-grid">
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-eye"></i> Visibilidad del perfil</div>
+            <div class="privacy-options">
+              <div class="privacy-opt selected" onclick="selectPrivacy(this)">
+                <div class="popt-icon">🌐</div>
+                <div class="popt-label">Público</div>
+              </div>
+              <div class="privacy-opt" onclick="selectPrivacy(this)">
+                <div class="popt-icon">👥</div>
+                <div class="popt-label">Comunidad</div>
+              </div>
+              <div class="privacy-opt" onclick="selectPrivacy(this)">
+                <div class="popt-icon">🔒</div>
+                <div class="popt-label">Privado</div>
+              </div>
+            </div>
+
+            <div class="card-title" style="margin-top:20px;"><i class="fa-solid fa-location-dot"></i> Ubicación</div>
+            <div class="toggle-row">
+              <div class="toggle-info"><h4>Compartir ubicación exacta</h4><p>Permite ver tu posición al reportar</p></div>
+              <label class="toggle"><input type="checkbox" checked onchange="showToast('📍 Preferencia de ubicación guardada','success')"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row" style="border:none;padding-bottom:0;">
+              <div class="toggle-info"><h4>Historial de ubicaciones</h4><p>Guardar tus ubicaciones pasadas</p></div>
+              <label class="toggle"><input type="checkbox" onchange="showToast('✅ Guardado','success')"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--red)"></i> Zona de peligro</div>
+
+            <div class="danger-row">
+              <div class="danger-info">
+                <h4>Exportar mis datos</h4>
+                <p>Descarga toda tu actividad en formato JSON</p>
+              </div>
+              <button class="btn-sm-neutral" onclick="showToast('📦 Preparando tu descarga...','success')">Exportar</button>
+            </div>
+
+            <div class="danger-row">
+              <div class="danger-info">
+                <h4>Borrar historial de reportes</h4>
+                <p>Elimina tus reportes del historial local</p>
+              </div>
+              <button class="btn-sm-danger" onclick="openConfirm('¿Borrar historial?','Esta acción eliminará tu historial local. No afecta los reportes públicos.', limpiarHistorial)">Borrar</button>
+            </div>
+
+            <div class="danger-row" style="border:none;">
+              <div class="danger-info">
+                <h4>Eliminar cuenta</h4>
+                <p>Borra permanentemente tu cuenta y todos tus datos</p>
+              </div>
+              <button class="btn-sm-danger" onclick="openConfirm('¿Eliminar tu cuenta?','Esta acción es PERMANENTE e irreversible. Perderás todos tus datos, reportes y logros.', eliminarCuenta)">Eliminar</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+  </main>
+</div><!-- /app-container -->
+
+<!-- CONFIRM MODAL -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <div class="modal-icon" id="confirmIcon">⚠️</div>
+    <h3 id="confirmTitle">¿Estás seguro?</h3>
+    <p id="confirmMsg">Esta acción no se puede deshacer.</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeConfirm()">Cancelar</button>
+      <button class="modal-confirm" id="confirmBtn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toastMsg">Listo</span>
+</div>
+
+<!-- FIREBASE CONFIG -->
+<script>
+// Misma configuración que script.js / dashboard.js / perfil.js.
+// Antes este archivo tenía placeholders sin completar ("PEGA_AQUI_...")
+// y por eso configuracion.html nunca llegó a conectar con el proyecto real.
+const firebaseConfig = {
+  apiKey:            "AIzaSyBTPfjUzikscBsLJ6w5a4BrQACpDD-rRQM",
+  authDomain:        "reportamty.firebaseapp.com",
+  projectId:         "reportamty",
+  storageBucket:     "reportamty.appspot.com",
+  messagingSenderId: "266718780340",
+  appId:             "1:266718780340:web:57b2b1e7e815c5c9b530e1"
+};
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const db      = firebase.firestore();
+const auth    = firebase.auth();
+const storage = firebase.storage();
+
+// ── SANITIZACIÓN XSS (misma estrategia que el resto del proyecto) ──
+function sanitize(str) {
+  if (typeof str !== 'string') return '';
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
+// ── VALIDACIONES ─────────────────────────────────────────────
+function validateName(value) {
+  return /^[A-Za-zÀ-ÿ\s'-]{0,60}$/.test(value || '');
+}
+function validatePhone(value) {
+  return value === '' || /^[0-9+\-\s()]{7,20}$/.test(value);
+}
+function validateEmailFormat(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value || '');
+}
+function validateBio(value) {
+  return (value || '').length <= 280;
+}
+
+// ── AUDITORÍA ────────────────────────────────────────────────
+async function logAudit(eventType, details = {}) {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await db.collection('audit_log').add({
+      event: eventType,
+      userId: user.uid,
+      details,
+      userAgent: navigator.userAgent,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (e) {
+    console.warn('[Audit]', e.message);
+  }
+}
+</script>
+
+<script>
+// ── TABS ──
+document.querySelectorAll('.ctab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.config-section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('sec-' + btn.dataset.sec).classList.add('active');
+  });
+});
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.className = 'toast ' + type;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+const toast = showToast; // alias
+
+// ── CONFIRM MODAL ──
+let confirmAction = null;
+function openConfirm(title, msg, action) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent   = msg;
+  confirmAction = action;
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); }
+document.getElementById('confirmBtn').addEventListener('click', () => {
+  if (confirmAction) confirmAction();
+  closeConfirm();
+});
+document.getElementById('confirmModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('confirmModal')) closeConfirm();
+});
+
+// ── PREVIEW FOTO ──
+function previewImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('⚠️ La imagen debe ser menor a 5MB', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('previewImg').src = reader.result;
+    showToast('📷 Imagen lista para subir', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── SUBIR FOTO ──
+function subirFoto() {
+  const user = auth.currentUser;
+  const file = document.getElementById('fotoInput').files[0];
+  if (!user) { showToast('⚠️ No hay sesión activa', 'error'); return; }
+  if (!file) { showToast('⚠️ Selecciona una imagen primero', 'error'); return; }
+
+  // Validación de tipo de archivo (antes solo se validaba tamaño en previewImage)
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    showToast('⚠️ Formato no permitido. Usa JPG, PNG o WebP', 'error');
+    return;
+  }
+
+  const btn  = document.getElementById('btnSubir');
+  const prog = document.getElementById('uploadProgress');
+  const bar  = document.getElementById('uploadProgressBar');
+  btn.disabled = true;
+  prog.style.display = 'block';
+
+  const ref = storage.ref('perfiles/' + user.uid);
+  const task = ref.put(file);
+
+  task.on('state_changed',
+    snap => {
+      const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
+      bar.style.width = pct + '%';
+    },
+    err => {
+      showToast('❌ Error al subir: ' + err.message, 'error');
+      btn.disabled = false; prog.style.display = 'none';
+    },
+    () => {
+      ref.getDownloadURL().then(async url => {
+        await db.collection('users').doc(user.uid).set({ photoURL: url }, { merge: true });
+        await logAudit('PROFILE_PHOTO_UPDATED', {});
+        document.getElementById('previewImg').src = url;
+        document.getElementById('sidebarAvatar').src = url;
+        btn.disabled = false; prog.style.display = 'none';
+        bar.style.width = '0%';
+        showToast('✅ Foto de perfil actualizada', 'success');
+      });
+    }
+  );
+}
+
+// ── GUARDAR DATOS ──
+// Antes: sin validación de formato, sin sanitización, y guardaba en la
+// colección 'usuarios' mientras el resto del proyecto usa 'users' — el
+// perfil real del usuario (dashboard, admin) nunca veía estos cambios.
+async function guardarDatos() {
+  const user = auth.currentUser;
+  if (!user) { showToast('⚠️ No hay sesión activa', 'error'); return; }
+
+  const datos = {
+    nombre:   document.getElementById('nombre').value.trim(),
+    apellido: document.getElementById('apellido').value.trim(),
+    correo:   document.getElementById('correo').value.trim(),
+    telefono: document.getElementById('telefono').value.trim(),
+    colonia:  document.getElementById('colonia').value.trim(),
+    bio:      document.getElementById('bio').value.trim(),
+  };
+
+  // ── Validación de entradas ──
+  if (!datos.nombre || datos.nombre.length < 2) {
+    showToast('⚠️ El nombre es obligatorio (mínimo 2 caracteres)', 'error'); return;
+  }
+  if (!validateName(datos.nombre) || !validateName(datos.apellido)) {
+    showToast('⚠️ Nombre/apellido contienen caracteres no permitidos', 'error'); return;
+  }
+  if (datos.correo && !validateEmailFormat(datos.correo)) {
+    showToast('⚠️ Correo electrónico no válido', 'error'); return;
+  }
+  if (!validatePhone(datos.telefono)) {
+    showToast('⚠️ Teléfono no válido', 'error'); return;
+  }
+  if (!validateBio(datos.bio)) {
+    showToast('⚠️ La biografía no puede superar 280 caracteres', 'error'); return;
+  }
+
+  // ── Sanitización antes de persistir (defensa en profundidad XSS) ──
+  const datosSeguros = {
+    name:     sanitize(datos.nombre),
+    surname:  sanitize(datos.apellido),
+    email:    sanitize(datos.correo),
+    phone:    sanitize(datos.telefono),
+    location: sanitize(datos.colonia),
+    bio:      sanitize(datos.bio),
+  };
+
+  try {
+    // Colección unificada: 'users' (la misma que usa todo el proyecto)
+    await db.collection('users').doc(user.uid).set(datosSeguros, { merge: true });
+    await logAudit('PROFILE_SETTINGS_UPDATED', { name: datosSeguros.name });
+
+    document.getElementById('sidebarName').textContent  = `${datos.nombre} ${datos.apellido}`.trim();
+    document.getElementById('sidebarEmail').textContent = datos.correo;
+    showToast('✅ Perfil guardado correctamente', 'success');
+  } catch (e) {
+    showToast('❌ Error: ' + e.message, 'error');
+  }
+}
+
+// ── TOGGLE PASSWORD ──
+function togglePwd(id, btn) {
+  const inp = document.getElementById(id);
+  const ico = btn.querySelector('i');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    ico.classList.replace('fa-eye', 'fa-eye-slash');
+  } else {
+    inp.type = 'password';
+    ico.classList.replace('fa-eye-slash', 'fa-eye');
+  }
+}
+
+// ── PASSWORD STRENGTH ──
+function checkPwdStrength(val) {
+  const bar   = document.getElementById('pwdBar');
+  const label = document.getElementById('pwdLabel');
+  let score = 0;
+  if (val.length >= 8)  score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const configs = [
+    { w:'0%',   color:'', text:'' },
+    { w:'25%',  color:'#ff4c6a', text:'Débil' },
+    { w:'50%',  color:'#ffd740', text:'Regular' },
+    { w:'75%',  color:'#00c8ff', text:'Buena' },
+    { w:'100%', color:'#00e676', text:'Muy segura ✓' },
+  ];
+  const c = configs[score] || configs[0];
+  bar.style.width = c.w; bar.style.background = c.color;
+  label.textContent = c.text; label.style.color = c.color;
+}
+
+// ── CAMBIAR PASSWORD ──
+// Antes: no pedía la contraseña actual. Firebase exige una sesión
+// "reciente" para esta operación; sin reautenticación explícita el
+// usuario solo veía un error genérico sin saber qué hacer.
+async function cambiarPassword() {
+  const user = auth.currentUser;
+  if (!user) { showToast('⚠️ No hay sesión activa', 'error'); return; }
+
+  const actual   = document.getElementById('pwdActual')?.value || '';
+  const nueva    = document.getElementById('pwdNueva').value;
+  const confirma = document.getElementById('pwdConfirm').value;
+
+  if (!actual) { showToast('⚠️ Ingresa tu contraseña actual', 'error'); return; }
+  if (nueva.length < 8 || !/[A-Z]/.test(nueva) || !/[a-z]/.test(nueva) ||
+      !/[0-9]/.test(nueva) || !/[^A-Za-z0-9]/.test(nueva)) {
+    showToast('⚠️ La nueva contraseña debe tener 8+ caracteres, mayúscula, minúscula, número y símbolo', 'error');
+    return;
+  }
+  if (nueva !== confirma) { showToast('⚠️ Las contraseñas no coinciden', 'error'); return; }
+
+  try {
+    // Reautenticación obligatoria antes de cambiar la contraseña
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, actual);
+    await user.reauthenticateWithCredential(credential);
+
+    await user.updatePassword(nueva);
+    await logAudit('PASSWORD_CHANGED', {});
+    showToast('🔒 Contraseña actualizada exitosamente', 'success');
+    document.getElementById('pwdActual').value = '';
+    document.getElementById('pwdNueva').value = '';
+    document.getElementById('pwdConfirm').value = '';
+  } catch (e) {
+    const msg = e.code === 'auth/wrong-password'
+      ? 'La contraseña actual no es correcta'
+      : 'No se pudo actualizar la contraseña. Vuelve a iniciar sesión e intenta de nuevo.';
+    showToast('❌ ' + msg, 'error');
+  }
+}
+
+// ── THEME SELECTOR ──
+function selectTheme(el) {
+  document.querySelectorAll('.theme-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  showToast('🎨 Color de acento actualizado', 'success');
+}
+
+// ── PRIVACY SELECTOR ──
+function selectPrivacy(el) {
+  document.querySelectorAll('.privacy-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  showToast('🔒 Visibilidad de perfil actualizada', 'success');
+}
+
+// ── DANGER ACTIONS ──
+function limpiarHistorial() { showToast('🗑️ Historial local eliminado', 'success'); }
+
+// Antes: eliminaba la cuenta sin pedir confirmación de contraseña.
+// Firebase exige sesión reciente para esta operación; ahora se solicita
+// la contraseña actual y se registra el evento antes de borrar.
+async function eliminarCuenta() {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const pwd = prompt('Para confirmar, ingresa tu contraseña actual:');
+  if (!pwd) return;
+
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, pwd);
+    await user.reauthenticateWithCredential(credential);
+
+    await logAudit('ACCOUNT_DELETED', { email: user.email });
+    await db.collection('users').doc(user.uid).delete().catch(() => {});
+    await user.delete();
+
+    showToast('👋 Cuenta eliminada', 'success');
+    setTimeout(() => window.location.href = 'index.html', 1500);
+  } catch (e) {
+    const msg = e.code === 'auth/wrong-password'
+      ? 'Contraseña incorrecta.'
+      : (e.message + ' · Vuelve a iniciar sesión primero.');
+    showToast('❌ ' + msg, 'error');
+  }
+}
+
+// ── LOGOUT ──
+document.getElementById('logoutButton').addEventListener('click', async () => {
+  await logAudit('LOGOUT');
+  auth.signOut().then(() => {
+    showToast('👋 Cerrando sesión...', 'success');
+    setTimeout(() => window.location.href = 'index.html', 1400);
+  });
+});
+
+// ── CARGAR DATOS AL INICIAR ──
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href = 'index.html'; return; }
+
+  // ── VERIFICACIÓN DE BLOQUEO ──────────────────────────────
+  // Mismo caso que dashboard.js/perfil.js: el bloqueo se guarda bien
+  // en Firestore desde admin.html pero ninguna otra página lo leía.
+  const userDoc = await db.collection('users').doc(user.uid).get();
+  if (userDoc.exists && userDoc.data().blocked === true) {
+    await logAudit('BLOCKED_USER_KICKED', {});
+    alert('Tu cuenta ha sido bloqueada por un administrador.');
+    await auth.signOut();
+    window.location.href = 'index.html';
+    return;
+  }
+
+  document.getElementById('sidebarEmail').textContent = user.email || '';
+
+  db.collection('users').doc(user.uid).get().then(doc => {
+    if (!doc.exists) return;
+    const d = doc.data();
+    document.getElementById('nombre').value   = d.name     || '';
+    document.getElementById('apellido').value = d.surname  || '';
+    document.getElementById('correo').value   = d.email    || user.email || '';
+    document.getElementById('telefono').value = d.phone    || '';
+    document.getElementById('colonia').value  = d.location || '';
+    document.getElementById('bio').value      = d.bio      || '';
+
+    const displayName = `${d.name || ''} ${d.surname || ''}`;
+    document.getElementById('sidebarName').textContent = displayName.trim() || 'Usuario';
+
+    if (d.photoURL) {
+      document.getElementById('previewImg').src  = d.photoURL;
+      document.getElementById('sidebarAvatar').src = d.photoURL;
+    }
+  });
+});
+</script>
+
+</body>
+</html>

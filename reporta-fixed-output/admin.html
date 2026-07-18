@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://raw.githubusercontent.com https://*.tile.openstreetmap.org https://firebasestorage.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com wss://*.firebaseio.com https://www.google.com; frame-src https://reportamty.firebaseapp.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — Reporta MTY</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:        #060e1c;
+      --surface:   #0c1829;
+      --surface2:  #101f35;
+      --border:    rgba(255,255,255,0.07);
+      --blue:      #1d6ef5;
+      --blue-glow: rgba(29,110,245,0.35);
+      --cyan:      #00c8ff;
+      --green:     #00e676;
+      --yellow:    #ffd740;
+      --red:       #ff4c6a;
+      --orange:    #ff7043;
+      --text:      #e8edf5;
+      --muted:     rgba(232,237,245,0.45);
+      --sidebar-w: 230px;
+      --radius:    14px;
+      --t:         0.2s ease;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+    .app { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ══ SIDEBAR ══ */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+    }
+
+    .sidebar-brand {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-radius: 9px; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    .brand-text h2 { font-size: 0.9rem; font-weight: 800; }
+    .brand-text p  { font-size: 0.68rem; color: var(--yellow); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Admin profile card */
+    .admin-card {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .admin-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+      border: 2px solid var(--yellow);
+    }
+    .admin-info h3 { font-size: 0.88rem; font-weight: 700; }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,215,64,0.15); border: 1px solid rgba(255,215,64,0.3);
+      color: var(--yellow); font-size: 0.68rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px;
+      margin-top: 3px;
+    }
+
+    /* Nav */
+    .nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      color: var(--muted); text-decoration: none; cursor: pointer; border: none;
+      background: none; font-size: 0.87rem; font-weight: 500; font-family: 'Inter', sans-serif;
+      width: 100%; text-align: left;
+      transition: background var(--t), color var(--t);
+    }
+    .nav-item:hover { background: rgba(29,110,245,0.1); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(29,110,245,0.25), rgba(0,200,255,0.08));
+      color: #fff; border-left: 3px solid var(--blue);
+    }
+    .nav-item i { width: 18px; text-align: center; }
+
+    .nav-divider {
+      font-size: 0.68rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      padding: 12px 12px 4px;
+    }
+
+    .nav-badge {
+      margin-left: auto; background: var(--red); color: #fff;
+      font-size: 0.65rem; font-weight: 700; padding: 1px 6px; border-radius: 20px;
+    }
+
+    .logout-btn {
+      margin: 10px 10px 16px; padding: 10px 0;
+      border: 1px solid rgba(255,76,106,0.35); border-radius: 9px;
+      background: rgba(255,76,106,0.07); color: var(--red);
+      font-size: 0.83rem; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background var(--t);
+    }
+    .logout-btn:hover { background: rgba(255,76,106,0.16); }
+
+    /* ══ MAIN ══ */
+    .main {
+      flex: 1; display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 62px; background: rgba(6,14,28,0.9); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; flex-shrink: 0;
+    }
+    .topbar-left h1 { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+    .topbar-left h1 i { color: var(--yellow); }
+    .topbar-left p { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .search-input {
+      padding: 8px 14px 8px 36px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 9px;
+      color: var(--text); font-size: 0.85rem; font-family: 'Inter', sans-serif;
+      width: 220px; position: relative;
+      transition: border-color var(--t), box-shadow var(--t);
+    }
+    .search-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow); }
+    .search-wrap { position: relative; }
+    .search-wrap i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.8rem; pointer-events: none; }
+
+    /* ══ CONTENT ══ */
+    .content {
+      flex: 1; overflow-y: auto; padding: 22px 24px 32px;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.07) transparent;
+    }
+
+    /* Tabs */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Stat cards */
+    .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 22px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px; position: relative; overflow: hidden;
+      transition: transform var(--t), box-shadow var(--t);
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .stat-card:nth-child(1)::before { background: linear-gradient(90deg,var(--blue),var(--cyan)); }
+    .stat-card:nth-child(2)::before { background: linear-gradient(90deg,var(--green),#69f0ae); }
+    .stat-card:nth-child(3)::before { background: linear-gradient(90deg,var(--red),#ff8a80); }
+    .stat-card:nth-child(4)::before { background: linear-gradient(90deg,var(--yellow),#ffe57f); }
+    .stat-card .stat-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; margin-bottom: 10px;
+    }
+    .stat-card:nth-child(1) .stat-icon { background: rgba(29,110,245,0.15); color: var(--cyan); }
+    .stat-card:nth-child(2) .stat-icon { background: rgba(0,230,118,0.12); color: var(--green); }
+    .stat-card:nth-child(3) .stat-icon { background: rgba(255,76,106,0.12); color: var(--red); }
+    .stat-card:nth-child(4) .stat-icon { background: rgba(255,215,64,0.12); color: var(--yellow); }
+    .stat-card h3 { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+    .stat-card:nth-child(1) h3 { color: var(--cyan); }
+    .stat-card:nth-child(2) h3 { color: var(--green); }
+    .stat-card:nth-child(3) h3 { color: var(--red); }
+    .stat-card:nth-child(4) h3 { color: var(--yellow); }
+    .stat-card p { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; margin-top: 4px; }
+
+    /* Section header */
+    .sec-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .sec-header h2 { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .sec-header-actions { display: flex; gap: 8px; }
+
+    /* Table */
+    .data-table-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      padding: 12px 16px; text-align: left;
+      font-size: 0.72rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px;
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+    }
+    .data-table td {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      font-size: 0.86rem; vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .data-table .empty-row td {
+      text-align: center; color: var(--muted); padding: 32px;
+      font-size: 0.85rem;
+    }
+
+    /* User row */
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .user-thumb {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .user-thumb.blocked { background: rgba(255,76,106,0.2); border: 1px solid rgba(255,76,106,0.4); color: var(--red); }
+    .user-name { font-weight: 600; font-size: 0.88rem; }
+    .user-email { font-size: 0.74rem; color: var(--muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.69rem; font-weight: 700; padding: 3px 9px;
+      border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .badge-admin   { background: rgba(255,215,64,0.14);  color: var(--yellow); border: 1px solid rgba(255,215,64,0.3); }
+    .badge-user    { background: rgba(29,110,245,0.12);  color: var(--cyan);   border: 1px solid rgba(29,110,245,0.25); }
+    .badge-blocked { background: rgba(255,76,106,0.12);  color: var(--red);    border: 1px solid rgba(255,76,106,0.25); }
+    .badge-open    { background: rgba(29,110,245,0.12);  color: var(--cyan);   border: 1px solid rgba(29,110,245,0.25); }
+    .badge-process { background: rgba(255,215,64,0.12);  color: var(--yellow); border: 1px solid rgba(255,215,64,0.25); }
+    .badge-done    { background: rgba(0,230,118,0.12);   color: var(--green);  border: 1px solid rgba(0,230,118,0.25); }
+    .badge-urgent  { background: rgba(255,76,106,0.12);  color: var(--red);    border: 1px solid rgba(255,76,106,0.25); }
+    .badge-media   { background: rgba(255,112,67,0.12);  color: var(--orange); border: 1px solid rgba(255,112,67,0.25); }
+    .badge-baja    { background: rgba(0,230,118,0.10);   color: var(--green);  border: 1px solid rgba(0,230,118,0.2); }
+
+    /* Action buttons */
+    .action-row { display: flex; align-items: center; gap: 6px; }
+    .btn-action {
+      padding: 5px 11px; border-radius: 7px; font-size: 0.76rem;
+      font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t); white-space: nowrap;
+    }
+    .btn-action:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+    .btn-action.danger { border-color: rgba(255,76,106,0.3); color: var(--red); }
+    .btn-action.danger:hover { background: rgba(255,76,106,0.12); }
+    .btn-action.primary { border-color: rgba(29,110,245,0.35); color: var(--cyan); }
+    .btn-action.primary:hover { background: rgba(29,110,245,0.12); }
+    .btn-action.success { border-color: rgba(0,230,118,0.3); color: var(--green); }
+    .btn-action.success:hover { background: rgba(0,230,118,0.1); }
+    .btn-action.warn { border-color: rgba(255,215,64,0.3); color: var(--yellow); }
+    .btn-action.warn:hover { background: rgba(255,215,64,0.1); }
+
+    /* Filter bar */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 14px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--muted); font-size: 0.78rem; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: all var(--t);
+    }
+    .filter-chip:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .filter-chip.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0,200,255,0.08); }
+
+    /* Audit log */
+    .audit-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .audit-icon {
+      width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+    }
+    .audit-icon.login    { background: rgba(29,110,245,0.15); color: var(--cyan); }
+    .audit-icon.logout   { background: rgba(255,215,64,0.12); color: var(--yellow); }
+    .audit-icon.report   { background: rgba(0,230,118,0.12);  color: var(--green); }
+    .audit-icon.error    { background: rgba(255,76,106,0.12);  color: var(--red); }
+    .audit-icon.admin    { background: rgba(255,112,67,0.12);  color: var(--orange); }
+    .audit-info { flex: 1; }
+    .audit-info h4 { font-size: 0.86rem; font-weight: 600; margin-bottom: 2px; }
+    .audit-info p  { font-size: 0.74rem; color: var(--muted); }
+    .audit-time { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+    /* Confirm modal */
+    .modal-back {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(5px); z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .modal-back.open { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 28px; width: 380px; max-width: 94vw;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+      transform: translateY(16px); transition: transform 0.25s;
+    }
+    .modal-back.open .modal-box { transform: translateY(0); }
+    .modal-emoji { font-size: 2.2rem; margin-bottom: 10px; }
+    .modal-box h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+    .modal-box p  { font-size: 0.83rem; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-cancel {
+      flex: 1; padding: 11px; border-radius: 9px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.86rem; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: all var(--t);
+    }
+    .btn-cancel:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .btn-confirm {
+      flex: 1; padding: 11px; border-radius: 9px; border: none;
+      font-size: 0.86rem; font-weight: 700; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: opacity var(--t);
+    }
+    .btn-confirm:hover { opacity: 0.85; }
+    .btn-confirm.red    { background: var(--red); color: #fff; }
+    .btn-confirm.blue   { background: linear-gradient(135deg,var(--blue),var(--cyan)); color: #fff; }
+    .btn-confirm.yellow { background: var(--yellow); color: #111; }
+
+    /* Status select */
+    .status-select {
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.78rem; font-family: 'Inter', sans-serif;
+      cursor: pointer; appearance: none; outline: none;
+      transition: border-color var(--t);
+    }
+    .status-select:focus { border-color: var(--blue); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 20px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.85rem; font-weight: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 99999;
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      max-width: 320px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(0,230,118,0.35); }
+    .toast.error   { border-color: rgba(255,76,106,0.35); }
+    .toast.warn    { border-color: rgba(255,215,64,0.35); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.07); border-radius: 4px; }
+
+    @media (max-width: 1000px) { .stats-row { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 700px)  { .stats-row { grid-template-columns: 1fr 1fr; } .sidebar { width: 60px; } .brand-text, .admin-info, .nav-item span, .logout-btn span { display: none; } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ════ SIDEBAR ════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">📍</div>
+      <div class="brand-text">
+        <h2>Reporta MTY</h2>
+        <p>Panel Admin</p>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-avatar">🛡</div>
+      <div class="admin-info">
+        <h3 id="adminName">Administrador</h3>
+        <div class="admin-badge"><i class="fa-solid fa-crown" style="font-size:0.6rem"></i> Admin</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-divider">Panel</div>
+      <button class="nav-item active" onclick="switchTab('overview')">
+        <i class="fa-solid fa-gauge"></i> <span>Resumen</span>
+      </button>
+
+      <div class="nav-divider">Gestión</div>
+      <button class="nav-item" onclick="switchTab('users')">
+        <i class="fa-solid fa-users"></i> <span>Usuarios</span>
+        <span class="nav-badge" id="badgeUsers">0</span>
+      </button>
+      <button class="nav-item" onclick="switchTab('reports')">
+        <i class="fa-solid fa-flag"></i> <span>Reportes</span>
+        <span class="nav-badge" id="badgeReports">0</span>
+      </button>
+
+      <div class="nav-divider">Sistema</div>
+      <button class="nav-item" onclick="switchTab('audit')">
+        <i class="fa-solid fa-scroll"></i> <span>Auditoría</span>
+      </button>
+      <a class="nav-item" href="dashboard.html">
+        <i class="fa-solid fa-map"></i> <span>Ir al Mapa</span>
+      </a>
+    </nav>
+
+    <button class="logout-btn" id="logoutBtn">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Cerrar sesión</span>
+    </button>
+  </aside>
+
+  <!-- ════ MAIN ════ -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="topbarTitle"><i class="fa-solid fa-gauge"></i> Resumen General</h1>
+        <p id="topbarSub">Vista general del sistema</p>
+      </div>
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="search-input" id="globalSearch" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ══ OVERVIEW ══ -->
+      <div class="section active" id="sec-overview">
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+            <h3 id="st-users">0</h3>
+            <p>Usuarios totales</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-check-circle"></i></div>
+            <h3 id="st-resolved">0</h3>
+            <p>Reportes resueltos</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
+            <h3 id="st-blocked">0</h3>
+            <p>Usuarios bloqueados</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h3 id="st-pending">0</h3>
+            <p>Pendientes</p>
+          </div>
+        </div>
+
+        <!-- Recent activity overview -->
+        <div class="sec-header"><h2>Reportes recientes</h2></div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tipo</th><th>Descripción</th><th>Usuario</th>
+                <th>Prioridad</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="overview-reports-body">
+              <tr class="empty-row"><td colspan="6">Cargando reportes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ USUARIOS ══ -->
+      <div class="section" id="sec-users">
+        <div class="filter-bar">
+          <button class="filter-chip active" onclick="filterUsers('all',this)">Todos</button>
+          <button class="filter-chip" onclick="filterUsers('user',this)">Ciudadanos</button>
+          <button class="filter-chip" onclick="filterUsers('admin',this)">Admins</button>
+          <button class="filter-chip" onclick="filterUsers('blocked',this)">Bloqueados</button>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Usuario</th><th>Rol</th><th>Reportes</th>
+                <th>Apoyos</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="users-body">
+              <tr class="empty-row"><td colspan="6">Cargando usuarios...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ REPORTES ══ -->
+      <div class="section" id="sec-reports">
+        <div class="filter-bar">
+          <button class="filter-chip active" onclick="filterReports('all',this)">Todos</button>
+          <button class="filter-chip" onclick="filterReports('Abierto',this)">Abiertos</button>
+          <button class="filter-chip" onclick="filterReports('En proceso',this)">En proceso</button>
+          <button class="filter-chip" onclick="filterReports('Resuelto',this)">Resueltos</button>
+          <button class="filter-chip" onclick="filterReports('Alta',this)">🔴 Urgentes</button>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tipo</th><th>Descripción</th><th>Reportado por</th>
+                <th>Prioridad</th><th>Estado</th><th>Apoyos</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="reports-body">
+              <tr class="empty-row"><td colspan="7">Cargando reportes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ AUDITORÍA ══ -->
+      <div class="section" id="sec-audit">
+        <div class="sec-header">
+          <h2>Registro de eventos</h2>
+          <div class="sec-header-actions">
+            <button class="filter-chip active" onclick="filterAudit('all',this)">Todos</button>
+            <button class="filter-chip" onclick="filterAudit('LOGIN',this)">Login</button>
+            <button class="filter-chip" onclick="filterAudit('REPORT',this)">Reportes</button>
+            <button class="filter-chip" onclick="filterAudit('FAIL',this)">Errores</button>
+          </div>
+        </div>
+        <div id="audit-list">
+          <div style="text-align:center;color:var(--muted);padding:32px;">Cargando auditoría...</div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- CONFIRM MODAL -->
+<div class="modal-back" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-emoji" id="modalEmoji">⚠️</div>
+    <h3 id="modalTitle">¿Confirmar acción?</h3>
+    <p  id="modalMsg">Esta acción no se puede deshacer.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm red" id="modalConfirmBtn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<script>
+// ── FIREBASE ──────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyBTPfjUzikscBsLJ6w5a4BrQACpDD-rRQM",
+  authDomain:        "reportamty.firebaseapp.com",
+  projectId:         "reportamty",
+  storageBucket:     "reportamty.appspot.com",
+  messagingSenderId: "266718780340",
+  appId:             "1:266718780340:web:57b2b1e7e815c5c9b530e1"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+// ── ESTADO ───────────────────────────────────────────────────
+let currentAdmin  = null;
+let allUsers      = [];
+let allReports    = [];
+let allAudit      = [];
+let userFilter    = 'all';
+let reportFilter  = 'all';
+let auditFilter   = 'all';
+let confirmCb     = null;
+
+// ── SANITIZE ─────────────────────────────────────────────────
+function san(s) {
+  if (typeof s !== 'string') return '';
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+// ── AUTH GUARD ───────────────────────────────────────────────
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href = 'index.html'; return; }
+
+  const doc = await db.collection('users').doc(user.uid).get();
+  const data = doc.exists ? doc.data() : {};
+
+  if (!doc.exists || data.role !== 'admin') {
+    showToast('⛔ Acceso denegado. Solo administradores.', 'error');
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 2000);
+    return;
+  }
+
+  // Defensa en profundidad: si en algún momento un admin queda
+  // marcado como blocked (ej. otro admin lo bloquea por error o a
+  // propósito), tampoco debería poder operar el panel.
+  if (data.blocked === true) {
+    showToast('⛔ Tu cuenta ha sido bloqueada.', 'error');
+    await auth.signOut();
+    setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+    return;
+  }
+
+  currentAdmin = user;
+  document.getElementById('adminName').textContent = doc.data().name || 'Admin';
+
+  loadUsers();
+  loadReports();
+  loadAudit();
+  logAdminAction('ADMIN_ACCESS', {});
+});
+
+// ── TABS ─────────────────────────────────────────────────────
+const tabTitles = {
+  overview: ['<i class="fa-solid fa-gauge"></i> Resumen General',  'Vista general del sistema'],
+  users:    ['<i class="fa-solid fa-users"></i> Gestión de Usuarios', 'Administrar cuentas de usuario'],
+  reports:  ['<i class="fa-solid fa-flag"></i> Gestión de Reportes',  'Modificar estado de reportes ciudadanos'],
+  audit:    ['<i class="fa-solid fa-scroll"></i> Registro de Auditoría', 'Historial de eventos del sistema'],
+};
+
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + tab).classList.add('active');
+  document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+  document.getElementById('topbarTitle').innerHTML = tabTitles[tab][0];
+  document.getElementById('topbarSub').textContent  = tabTitles[tab][1];
+}
+
+// ── LOAD USERS ───────────────────────────────────────────────
+function loadUsers() {
+  db.collection('users').onSnapshot(snap => {
+    allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    document.getElementById('badgeUsers').textContent = allUsers.length;
+    document.getElementById('st-users').textContent   = allUsers.length;
+    const blocked = allUsers.filter(u => u.blocked).length;
+    document.getElementById('st-blocked').textContent = blocked;
+    renderUsers();
+  });
+}
+
+function renderUsers() {
+  const q = document.getElementById('globalSearch').value.toLowerCase();
+  let list = allUsers;
+
+  if (userFilter === 'admin')   list = list.filter(u => u.role === 'admin');
+  if (userFilter === 'user')    list = list.filter(u => u.role !== 'admin' && !u.blocked);
+  if (userFilter === 'blocked') list = list.filter(u => u.blocked);
+  if (q) list = list.filter(u => (u.name+u.email).toLowerCase().includes(q));
+
+  const tbody = document.getElementById('users-body');
+  if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No se encontraron usuarios</td></tr>'; return; }
+
+  tbody.innerHTML = '';
+  list.forEach(u => {
+    const tr = document.createElement('tr');
+    const initials = (u.name || 'U').substring(0,2).toUpperCase();
+    const isBlocked = u.blocked;
+    const roleBadge = u.role === 'admin'
+      ? '<span class="badge badge-admin"><i class="fa-solid fa-crown"></i> Admin</span>'
+      : '<span class="badge badge-user"><i class="fa-solid fa-user"></i> Usuario</span>';
+    const statusBadge = isBlocked
+      ? '<span class="badge badge-blocked"><i class="fa-solid fa-ban"></i> Bloqueado</span>'
+      : '<span class="badge badge-user" style="color:var(--green);border-color:rgba(0,230,118,0.3);background:rgba(0,230,118,0.1)"><i class="fa-solid fa-circle-check"></i> Activo</span>';
+
+    tr.innerHTML = `
+      <td>
+        <div class="user-cell">
+          <div class="user-thumb ${isBlocked?'blocked':''}">${san(initials)}</div>
+          <div>
+            <div class="user-name">${san(u.name||'Sin nombre')}</div>
+            <div class="user-email">${san(u.email||'')}</div>
+          </div>
+        </div>
+      </td>
+      <td>${roleBadge}</td>
+      <td>${u.reports||0}</td>
+      <td>${u.supports||0}</td>
+      <td>${statusBadge}</td>
+      <td class="action-row"></td>
+    `;
+
+    const actions = tr.querySelector('.action-row');
+
+    // Bloquear / Desbloquear
+    if (isBlocked) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-action success';
+      btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Desbloquear';
+      btn.onclick = () => confirmAction(
+        '🔓','¿Desbloquear usuario?',
+        `${u.name} podrá volver a acceder a la plataforma.`,
+        'blue','Desbloquear',
+        () => toggleBlock(u.id, false, u.name)
+      );
+      actions.appendChild(btn);
+    } else {
+      const btn = document.createElement('button');
+      btn.className = 'btn-action warn';
+      btn.innerHTML = '<i class="fa-solid fa-ban"></i> Bloquear';
+      btn.onclick = () => confirmAction(
+        '🚫','¿Bloquear usuario?',
+        `${u.name} no podrá iniciar sesión hasta que lo desbloquees.`,
+        'yellow','Bloquear',
+        () => toggleBlock(u.id, true, u.name)
+      );
+      actions.appendChild(btn);
+    }
+
+    // Cambiar rol
+    if (u.role !== 'admin') {
+      const btn = document.createElement('button');
+      btn.className = 'btn-action primary';
+      btn.innerHTML = '<i class="fa-solid fa-crown"></i> Hacer Admin';
+      btn.onclick = () => confirmAction(
+        '👑','¿Dar permisos de Admin?',
+        `${u.name} tendrá acceso completo al panel de administración.`,
+        'blue','Confirmar',
+        () => changeRole(u.id, 'admin', u.name)
+      );
+      actions.appendChild(btn);
+    } else if (u.id !== currentAdmin?.uid) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-action';
+      btn.innerHTML = '<i class="fa-solid fa-user"></i> Quitar Admin';
+      btn.onclick = () => confirmAction(
+        '⬇️','¿Quitar permisos de Admin?',
+        `${u.name} perderá acceso al panel de administración.`,
+        'yellow','Confirmar',
+        () => changeRole(u.id, 'user', u.name)
+      );
+      actions.appendChild(btn);
+    }
+
+    // Eliminar (no puede eliminarse a sí mismo)
+    if (u.id !== currentAdmin?.uid) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-action danger';
+      btn.innerHTML = '<i class="fa-solid fa-trash"></i> Eliminar';
+      btn.onclick = () => confirmAction(
+        '🗑️','¿Eliminar usuario?',
+        `Se eliminarán los datos de ${u.name} de Firestore. Esta acción es irreversible.`,
+        'red','Eliminar',
+        () => deleteUser(u.id, u.name)
+      );
+      actions.appendChild(btn);
+    }
+
+    tbody.appendChild(tr);
+  });
+}
+
+// ── LOAD REPORTS ─────────────────────────────────────────────
+function loadReports() {
+  db.collection('reports').orderBy('createdAt','desc').onSnapshot(snap => {
+    allReports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    document.getElementById('badgeReports').textContent = allReports.length;
+
+    const resolved = allReports.filter(r => r.status === 'Resuelto').length;
+    const pending  = allReports.filter(r => r.status === 'Abierto').length;
+    document.getElementById('st-resolved').textContent = resolved;
+    document.getElementById('st-pending').textContent  = pending;
+
+    renderReports();
+    renderOverviewReports();
+  });
+}
+
+function renderOverviewReports() {
+  const tbody = document.getElementById('overview-reports-body');
+  const list  = allReports.slice(0, 8);
+  if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin reportes aún</td></tr>'; return; }
+  tbody.innerHTML = '';
+  list.forEach(r => tbody.appendChild(buildReportRow(r, 6)));
+}
+
+function renderReports() {
+  const q = document.getElementById('globalSearch').value.toLowerCase();
+  let list = allReports;
+
+  if (reportFilter !== 'all') {
+    if (reportFilter === 'Alta') list = list.filter(r => r.priority === 'Alta');
+    else list = list.filter(r => r.status === reportFilter);
+  }
+  if (q) list = list.filter(r => (r.type+r.description+r.userName).toLowerCase().includes(q));
+
+  const tbody = document.getElementById('reports-body');
+  if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No se encontraron reportes</td></tr>'; return; }
+  tbody.innerHTML = '';
+  list.forEach(r => tbody.appendChild(buildReportRow(r, 7)));
+}
+
+function buildReportRow(r, cols) {
+  const tr = document.createElement('tr');
+
+  const prioClass = r.priority==='Alta' ? 'badge-urgent' : r.priority==='Media' ? 'badge-media' : 'badge-baja';
+  const prioIcon  = r.priority==='Alta' ? '🔴' : r.priority==='Media' ? '🟡' : '🟢';
+  const stClass   = r.status==='Resuelto' ? 'badge-done' : r.status==='En proceso' ? 'badge-process' : 'badge-open';
+
+  // Type icons
+  const typeIcons = { Bache:'🕳️', Alumbrado:'💡', Basura:'🗑️', Fuga:'💧', Vandalismo:'🔨' };
+  const typeIcon  = typeIcons[r.type] || '📍';
+
+  const desc = san((r.description||'').substring(0,60)) + ((r.description||'').length>60?'...':'');
+
+  if (cols === 7) {
+    tr.innerHTML = `
+      <td><b>${typeIcon} ${san(r.type)}</b></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${desc}</td>
+      <td>${san(r.userName||'Anónimo')}</td>
+      <td><span class="badge ${prioClass}">${prioIcon} ${san(r.priority)}</span></td>
+      <td></td>
+      <td>${r.supports||0} 👍</td>
+      <td class="action-row"></td>
+    `;
+  } else {
+    tr.innerHTML = `
+      <td><b>${typeIcon} ${san(r.type)}</b></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${desc}</td>
+      <td>${san(r.userName||'Anónimo')}</td>
+      <td><span class="badge ${prioClass}">${prioIcon} ${san(r.priority)}</span></td>
+      <td></td>
+      <td class="action-row"></td>
+    `;
+  }
+
+  // Status select inline
+  const statusTd = tr.querySelectorAll('td')[cols === 7 ? 4 : 4];
+  const sel = document.createElement('select');
+  sel.className = 'status-select';
+  ['Abierto','En proceso','Resuelto'].forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    if (r.status === s) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  sel.onchange = () => changeReportStatus(r.id, sel.value, r.type);
+  statusTd.innerHTML = '';
+  statusTd.appendChild(sel);
+
+  // Delete button
+  const actions = tr.querySelector('.action-row');
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn-action danger';
+  delBtn.innerHTML = '<i class="fa-solid fa-trash"></i> Eliminar';
+  delBtn.onclick = () => confirmAction(
+    '🗑️','¿Eliminar reporte?',
+    `Se eliminará el reporte de "${r.type}" de forma permanente.`,
+    'red','Eliminar',
+    () => deleteReport(r.id, r.type)
+  );
+  actions.appendChild(delBtn);
+
+  return tr;
+}
+
+// ── LOAD AUDIT ───────────────────────────────────────────────
+function loadAudit() {
+  db.collection('audit_log').orderBy('timestamp','desc').limit(100).onSnapshot(snap => {
+    allAudit = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAudit();
+  });
+}
+
+function renderAudit() {
+  const q = document.getElementById('globalSearch').value.toLowerCase();
+  let list = allAudit;
+  if (auditFilter !== 'all') list = list.filter(a => a.event && a.event.includes(auditFilter));
+  if (q) list = list.filter(a => (a.event+a.userId+(a.details?.email||'')).toLowerCase().includes(q));
+
+  const container = document.getElementById('audit-list');
+  if (!list.length) { container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;">Sin eventos registrados</div>'; return; }
+
+  container.innerHTML = '';
+  list.forEach(a => {
+    const iconMap = {
+      LOGIN: { cls:'login', icon:'fa-right-to-bracket' },
+      LOGOUT:{ cls:'logout',icon:'fa-right-from-bracket' },
+      REGISTER: { cls:'login', icon:'fa-user-plus' },
+      REPORT_CREATED: { cls:'report', icon:'fa-flag' },
+      LOGIN_FAIL:     { cls:'error', icon:'fa-triangle-exclamation' },
+      REGISTER_FAIL:  { cls:'error', icon:'fa-circle-xmark' },
+      ADMIN_ACCESS:   { cls:'admin', icon:'fa-crown' },
+      REPORT_STATUS_CHANGED: { cls:'report', icon:'fa-pen-to-square' },
+    };
+    const cfg = iconMap[a.event] || { cls:'admin', icon:'fa-circle-info' };
+
+    const ts = a.timestamp?.toDate ? a.timestamp.toDate().toLocaleString('es-MX') : 'N/A';
+    const detail = a.details?.email ? ` — ${san(a.details.email)}` : '';
+
+    const div = document.createElement('div');
+    div.className = 'audit-item';
+    div.innerHTML = `
+      <div class="audit-icon ${cfg.cls}"><i class="fa-solid ${cfg.icon}"></i></div>
+      <div class="audit-info">
+        <h4>${san(a.event)}</h4>
+        <p>UID: ${san(a.userId||'anon')}${detail}</p>
+      </div>
+      <div class="audit-time">${ts}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── FILTERS ──────────────────────────────────────────────────
+function filterUsers(f, el) {
+  userFilter = f;
+  document.querySelectorAll('#sec-users .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderUsers();
+}
+
+function filterReports(f, el) {
+  reportFilter = f;
+  document.querySelectorAll('#sec-reports .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderReports();
+}
+
+function filterAudit(f, el) {
+  auditFilter = f;
+  document.querySelectorAll('#sec-audit .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderAudit();
+}
+
+document.getElementById('globalSearch').addEventListener('input', () => {
+  renderUsers(); renderReports(); renderAudit();
+});
+
+// ── ACTIONS ──────────────────────────────────────────────────
+async function toggleBlock(userId, block, name) {
+  try {
+    await db.collection('users').doc(userId).update({ blocked: block });
+    await logAdminAction(block ? 'ADMIN_BLOCK_USER' : 'ADMIN_UNBLOCK_USER', { targetId: userId, name });
+    showToast(block ? `🚫 ${name} bloqueado` : `✅ ${name} desbloqueado`, block ? 'warn' : 'success');
+  } catch(e) {
+    showToast('Error al actualizar usuario', 'error');
+  }
+}
+
+async function changeRole(userId, role, name) {
+  try {
+    await db.collection('users').doc(userId).update({ role });
+    await logAdminAction('ADMIN_ROLE_CHANGE', { targetId: userId, name, newRole: role });
+    showToast(`✅ Rol de ${name} actualizado a ${role}`, 'success');
+  } catch(e) {
+    showToast('Error al cambiar rol', 'error');
+  }
+}
+
+async function deleteUser(userId, name) {
+  try {
+    await db.collection('users').doc(userId).delete();
+    await logAdminAction('ADMIN_DELETE_USER', { targetId: userId, name });
+    showToast(`🗑️ Usuario ${name} eliminado`, 'success');
+  } catch(e) {
+    showToast('Error al eliminar usuario', 'error');
+  }
+}
+
+async function changeReportStatus(reportId, newStatus, type) {
+  try {
+    await db.collection('reports').doc(reportId).update({ status: newStatus });
+    await logAdminAction('ADMIN_REPORT_STATUS', { reportId, type, newStatus });
+    showToast(`✅ Reporte actualizado: ${newStatus}`, 'success');
+  } catch(e) {
+    showToast('Error al actualizar reporte', 'error');
+  }
+}
+
+async function deleteReport(reportId, type) {
+  try {
+    await db.collection('reports').doc(reportId).delete();
+    await logAdminAction('ADMIN_DELETE_REPORT', { reportId, type });
+    showToast(`🗑️ Reporte "${type}" eliminado`, 'success');
+  } catch(e) {
+    showToast('Error al eliminar reporte', 'error');
+  }
+}
+
+// ── AUDIT LOG ────────────────────────────────────────────────
+async function logAdminAction(event, details) {
+  if (!currentAdmin) return;
+  try {
+    await db.collection('audit_log').add({
+      event, userId: currentAdmin.uid, details,
+      userAgent: navigator.userAgent,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch(e) { console.warn('[Audit]', e.message); }
+}
+
+// ── CONFIRM MODAL ────────────────────────────────────────────
+function confirmAction(emoji, title, msg, btnClass, btnText, cb) {
+  document.getElementById('modalEmoji').textContent   = emoji;
+  document.getElementById('modalTitle').textContent   = title;
+  document.getElementById('modalMsg').textContent     = msg;
+  const btn = document.getElementById('modalConfirmBtn');
+  btn.className = `btn-confirm ${btnClass}`;
+  btn.textContent = btnText;
+  confirmCb = cb;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+  if (confirmCb) { confirmCb(); confirmCb = null; }
+  closeModal();
+});
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('open');
+  confirmCb = null;
+}
+
+document.getElementById('confirmModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('confirmModal')) closeModal();
+});
+
+// ── LOGOUT ───────────────────────────────────────────────────
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await logAdminAction('LOGOUT', {});
+  auth.signOut().then(() => { window.location.href = 'index.html'; });
+});
+
+// ── TOAST ────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.className = 'toast ' + type;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>

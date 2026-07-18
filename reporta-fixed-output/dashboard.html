@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://raw.githubusercontent.com https://*.tile.openstreetmap.org https://firebasestorage.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com wss://*.firebaseio.com https://www.google.com; frame-src https://reportamty.firebaseapp.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <title>Reporta MTY - Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:        #060e1c;
+      --surface:   #0c1829;
+      --surface2:  #101f35;
+      --border:    rgba(255,255,255,0.07);
+      --blue:      #1d6ef5;
+      --blue-glow: rgba(29,110,245,0.35);
+      --cyan:      #00c8ff;
+      --green:     #00e676;
+      --yellow:    #ffd740;
+      --red:       #ff4c6a;
+      --text:      #e8edf5;
+      --muted:     rgba(232,237,245,0.45);
+      --sidebar-w: 220px;
+      --topbar-h:  62px;
+      --radius:    14px;
+      --transition: 0.2s ease;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+    .app-container { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ══ SIDEBAR ══ */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      overflow-y: auto; overflow-x: hidden;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+
+    .profile-card {
+      padding: 24px 16px 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .avatar-ring { position: relative; width: 72px; height: 72px; }
+    .avatar-ring::before {
+      content: ''; position: absolute; inset: -3px; border-radius: 50%;
+      background: conic-gradient(var(--blue), var(--cyan), var(--blue));
+      animation: spin 4s linear infinite; z-index: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .user-avatar {
+      position: relative; z-index: 1; width: 66px; height: 66px;
+      border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--surface); background: var(--surface2);
+    }
+
+    .profile-info { text-align: center; }
+    .profile-info h2 { font-size: 0.95rem; font-weight: 700; }
+    .profile-info p  { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .logout-button {
+      margin: 12px 16px 0; padding: 8px 0;
+      width: calc(100% - 32px);
+      border: 1px solid rgba(255,76,106,0.4); border-radius: 8px;
+      background: rgba(255,76,106,0.08); color: var(--red);
+      font-size: 0.82rem; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: background var(--transition), transform var(--transition);
+    }
+    .logout-button:hover { background: rgba(255,76,106,0.18); transform: translateY(-1px); }
+
+    .nav-menu { padding: 16px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 10px;
+      color: var(--muted); text-decoration: none;
+      font-size: 0.88rem; font-weight: 500;
+      transition: background var(--transition), color var(--transition);
+    }
+    .nav-item:hover { background: rgba(29,110,245,0.1); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(29,110,245,0.25), rgba(0,200,255,0.1));
+      color: #fff; border-left: 3px solid var(--blue);
+    }
+
+    .reports-section {
+      flex: 1; padding: 0 10px 16px;
+      display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 6px 6px;
+      font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .section-header span:last-child {
+      background: var(--blue); color: #fff;
+      font-size: 0.72rem; padding: 2px 7px; border-radius: 20px;
+    }
+
+    .report-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; }
+
+    .report-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      cursor: pointer;
+    }
+    .report-card:hover { border-color: rgba(29,110,245,0.4); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .report-card.urgent { border-left: 3px solid var(--red); }
+
+    .report-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .badge.red   { background: rgba(255,76,106,0.18); color: var(--red); }
+    .badge.blue  { background: rgba(29,110,245,0.18); color: var(--cyan); }
+    .badge.green { background: rgba(0,230,118,0.18);  color: var(--green); }
+    .distance { font-size: 0.72rem; color: var(--muted); }
+    .report-card h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+    .report-card p  { font-size: 0.78rem; color: var(--muted); line-height: 1.4; margin-bottom: 8px; }
+    .report-footer { display: flex; justify-content: space-between; align-items: center; }
+    .report-footer span { font-size: 0.75rem; color: var(--muted); }
+    .report-footer button {
+      padding: 4px 12px; border: 1px solid rgba(29,110,245,0.4);
+      border-radius: 6px; background: rgba(29,110,245,0.12);
+      color: var(--cyan); font-size: 0.75rem; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: background var(--transition);
+    }
+    .report-footer button:hover { background: rgba(29,110,245,0.25); }
+
+    /* ══ MAIN ══ */
+    .main-content {
+      flex: 1; display: flex; flex-direction: column;
+      overflow-y: auto; overflow-x: hidden;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      height: var(--topbar-h);
+      background: rgba(6,14,28,0.9); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px; padding: 0 20px;
+    }
+
+    .search-box { flex: 1; position: relative; }
+    .search-box::before {
+      content: '🔍'; position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%); font-size: 0.85rem; pointer-events: none;
+    }
+    .search-box input {
+      width: 100%; padding: 10px 16px 10px 38px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-size: 0.88rem; font-family: 'Inter', sans-serif;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .search-box input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow); }
+    .search-box input::placeholder { color: var(--muted); }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .filter-btn {
+      padding: 9px 16px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--muted); font-size: 0.83rem; font-weight: 500;
+      font-family: 'Inter', sans-serif; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: all var(--transition);
+    }
+    .filter-btn:hover { border-color: var(--blue); color: var(--text); background: rgba(29,110,245,0.1); }
+    .filter-btn.active-filter { border-color: var(--cyan); color: var(--cyan); background: rgba(0,200,255,0.1); }
+
+    .report-btn {
+      padding: 9px 20px; border-radius: 9px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #fff; font-size: 0.88rem; font-weight: 700;
+      font-family: 'Inter', sans-serif; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: opacity var(--transition), transform var(--transition);
+      box-shadow: 0 4px 16px var(--blue-glow);
+    }
+    .report-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    /* STAT CARDS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 18px 20px 0; }
+
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 20px;
+      position: relative; overflow: hidden;
+      transition: transform var(--transition), box-shadow var(--transition); cursor: default;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+    .stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--red), #ff8a80); }
+    .stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--green), #69f0ae); }
+    .stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--yellow), #ffe57f); }
+    .stat-card::after {
+      content: ''; position: absolute; right: -20px; bottom: -20px;
+      width: 80px; height: 80px; border-radius: 50%; opacity: 0.12;
+    }
+    .stat-card:nth-child(1)::after { background: var(--blue); }
+    .stat-card:nth-child(2)::after { background: var(--red); }
+    .stat-card:nth-child(3)::after { background: var(--green); }
+    .stat-card:nth-child(4)::after { background: var(--yellow); }
+    .stat-card h3 { font-size: 2.2rem; font-weight: 800; line-height: 1; margin-bottom: 6px; position: relative; z-index: 1; }
+    .stat-card:nth-child(1) h3 { color: var(--cyan); }
+    .stat-card:nth-child(2) h3 { color: var(--red); }
+    .stat-card:nth-child(3) h3 { color: var(--green); }
+    .stat-card:nth-child(4) h3 { color: var(--yellow); }
+    .stat-card p { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; position: relative; z-index: 1; }
+
+    /* MAP — keep ALL leaflet layers inside a stacking context so the modal wins */
+    .map-container {
+      margin: 16px 20px 0; border-radius: var(--radius);
+      overflow: hidden; border: 1px solid var(--border);
+      position: relative;
+      isolation: isolate;        /* NEW: creates own stacking context */
+      z-index: 0;                /* NEW: sits at z=0 in the page stack  */
+    }
+    #map { height: 320px; width: 100%; background: var(--surface2); }
+
+    /* Force every Leaflet internal pane to stay inside .map-container */
+    .leaflet-pane         { z-index: 1 !important; }
+    .leaflet-tile-pane    { z-index: 2 !important; }
+    .leaflet-overlay-pane { z-index: 3 !important; }
+    .leaflet-shadow-pane  { z-index: 4 !important; }
+    .leaflet-marker-pane  { z-index: 5 !important; }
+    .leaflet-tooltip-pane { z-index: 6 !important; }
+    .leaflet-popup-pane   { z-index: 7 !important; }
+    .leaflet-top,
+    .leaflet-bottom       { z-index: 8 !important; }
+
+    .my-location-button {
+      position: absolute; bottom: 16px; right: 16px; z-index: 1000;
+      width: 44px; height: 44px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      font-size: 1.1rem; cursor: pointer;
+      box-shadow: 0 4px 16px var(--blue-glow);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform var(--transition);
+    }
+    .my-location-button:hover { transform: scale(1.1); }
+
+    /* CHARTS */
+    .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 20px 24px; }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .chart-card h3 { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 16px; }
+    .chart-card canvas { max-height: 200px; }
+
+    /* ══════════ MODAL NUEVO REPORTE ══════════ */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+      z-index: 99999; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: all; }
+
+    .report-modal {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      width: 540px; max-width: 95vw;
+      max-height: 92vh;
+      display: flex; flex-direction: column;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+      transform: translateY(24px) scale(0.97);
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      overflow: hidden;
+    }
+    .modal-backdrop.open .report-modal { transform: translateY(0) scale(1); }
+
+    /* Modal header with gradient */
+    .modal-header {
+      padding: 22px 24px 18px;
+      background: linear-gradient(135deg, rgba(29,110,245,0.2), rgba(0,200,255,0.08));
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .modal-header-left { display: flex; align-items: center; gap: 12px; }
+    .modal-header-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+    .modal-header h3 { font-size: 1.1rem; font-weight: 700; }
+    .modal-header p  { font-size: 0.76rem; color: var(--muted); margin-top: 1px; }
+    .modal-close {
+      width: 34px; height: 34px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--muted); font-size: 0.9rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color var(--transition), border-color var(--transition);
+    }
+    .modal-close:hover { color: var(--red); border-color: var(--red); }
+
+    /* Modal body */
+    .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+    /* TIPO DE REPORTE — icon grid */
+    .tipo-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    }
+    .tipo-opt {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 6px 10px;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      background: var(--surface2); cursor: pointer;
+      transition: all var(--transition); position: relative;
+    }
+    .tipo-opt:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-2px); }
+    .tipo-opt.selected { border-color: var(--cyan); background: rgba(0,200,255,0.1); }
+    .tipo-opt.selected::after {
+      content: '✓'; position: absolute; top: 4px; right: 6px;
+      font-size: 0.65rem; font-weight: 800; color: var(--cyan);
+    }
+    .tipo-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .tipo-label { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
+    .tipo-opt.selected .tipo-label { color: var(--cyan); }
+
+    /* icon bg colors */
+    .tipo-bache     .tipo-icon { background: rgba(255,76,106,0.15); }
+    .tipo-alumbrado .tipo-icon { background: rgba(255,215,64,0.15); }
+    .tipo-basura    .tipo-icon { background: rgba(0,230,118,0.12); }
+    .tipo-fuga      .tipo-icon { background: rgba(0,200,255,0.12); }
+    .tipo-vandal    .tipo-icon { background: rgba(255,112,67,0.12); }
+
+    /* Field groups */
+    .field-label {
+      font-size: 0.75rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .field-label i { color: var(--cyan); font-size: 0.8rem; }
+
+    .field-wrap { position: relative; }
+    .field-wrap .fi {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      color: rgba(255,255,255,0.28); font-size: 0.85rem; pointer-events: none;
+    }
+    .field-wrap input, .field-wrap select, .field-wrap textarea {
+      width: 100%; padding: 11px 14px 11px 38px;
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-size: 0.9rem; font-family: 'Inter', sans-serif;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      appearance: none;
+    }
+    .field-wrap input:focus, .field-wrap select:focus, .field-wrap textarea:focus {
+      outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow);
+    }
+    .field-wrap input::placeholder, .field-wrap textarea::placeholder { color: rgba(255,255,255,0.2); }
+    .field-wrap textarea { padding-left: 14px; min-height: 90px; resize: vertical; }
+
+    /* Prioridad pills */
+    .priority-row { display: flex; gap: 8px; }
+    .prio-opt {
+      flex: 1; padding: 9px 10px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--surface2); cursor: pointer; text-align: center;
+      font-size: 0.82rem; font-weight: 600;
+      transition: all var(--transition);
+    }
+    .prio-opt:hover { border-color: rgba(255,255,255,0.2); }
+    .prio-opt.sel-baja   { border-color: var(--green);  background: rgba(0,230,118,0.1);  color: var(--green); }
+    .prio-opt.sel-media  { border-color: var(--yellow); background: rgba(255,215,64,0.1); color: var(--yellow); }
+    .prio-opt.sel-alta   { border-color: var(--red);    background: rgba(255,76,106,0.1); color: var(--red); }
+
+    /* Foto upload mini */
+    .foto-upload-area {
+      border: 1.5px dashed rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 16px; display: flex; align-items: center; gap: 14px;
+      cursor: pointer; transition: border-color var(--transition), background var(--transition);
+    }
+    .foto-upload-area:hover { border-color: var(--blue); background: rgba(29,110,245,0.05); }
+    .foto-upload-icon {
+      width: 48px; height: 48px; border-radius: 10px;
+      background: rgba(29,110,245,0.12); border: 1px solid rgba(29,110,245,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .foto-upload-text h4 { font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
+    .foto-upload-text p  { font-size: 0.74rem; color: var(--muted); }
+    #photoInput { display: none; }
+    .foto-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .foto-thumb {
+      width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    /* Ubicación row */
+    .ubicacion-row {
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .ubicacion-row .ub-info { flex: 1; }
+    .ubicacion-row .ub-info h4 { font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
+    .ubicacion-row .ub-info p  { font-size: 0.74rem; color: var(--muted); }
+    .btn-ub {
+      padding: 7px 14px; border-radius: 8px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #fff; font-size: 0.78rem; font-weight: 700;
+      font-family: 'Inter', sans-serif; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      white-space: nowrap; flex-shrink: 0;
+      box-shadow: 0 3px 10px var(--blue-glow);
+      transition: opacity var(--transition);
+    }
+    .btn-ub:hover { opacity: 0.88; }
+
+    /* Modal footer */
+    .modal-footer {
+      padding: 16px 24px 20px;
+      border-top: 1px solid var(--border);
+      display: flex; gap: 10px; flex-shrink: 0;
+      background: var(--surface);
+    }
+    .btn-cancel-modal {
+      flex: 0 0 auto; padding: 12px 22px; border-radius: 10px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-size: 0.9rem; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: all var(--transition);
+    }
+    .btn-cancel-modal:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .btn-send {
+      flex: 1; padding: 12px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #fff; font-size: 0.95rem; font-weight: 700;
+      font-family: 'Inter', sans-serif; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      box-shadow: 0 4px 18px var(--blue-glow);
+      transition: opacity var(--transition), transform var(--transition);
+    }
+    .btn-send:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    /* ══ OVERLAY (legacy compat) ══ */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); backdrop-filter: blur(2px);
+      z-index: 190; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .overlay.active { opacity: 1; pointer-events: all; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 20px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.86rem; font-weight: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      z-index: 500; transform: translateY(80px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(0,230,118,0.3); }
+    .toast.error   { border-color: rgba(255,76,106,0.3); }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+
+    @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 800px) {
+      :root { --sidebar-w: 64px; }
+      .profile-card, .reports-section, .logout-button,
+      .nav-item span, .profile-info, .section-header span:first-child { display: none; }
+      .nav-item { justify-content: center; padding: 12px; }
+    }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); padding: 12px 12px 0; }
+      .map-container { margin: 12px 12px 0; }
+      .charts-container { grid-template-columns: 1fr; padding: 12px; }
+      .topbar { padding: 0 12px; }
+      .tipo-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+
+<body class="dashboard-page">
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile-card">
+      <div class="avatar-ring">
+        <img src="user-avatar.png" class="user-avatar" id="userAvatar"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 66 66%22%3E%3Ccircle cx=%2233%22 cy=%2233%22 r=%2233%22 fill=%22%230c1829%22/%3E%3Ccircle cx=%2233%22 cy=%2226%22 r=%2212%22 fill=%22%231d6ef5%22/%3E%3Cellipse cx=%2233%22 cy=%2260%22 rx=%2220%22 ry=%2214%22 fill=%22%221d6ef5%22/%3E%3C/svg%3E'">
+      </div>
+      <div class="profile-info">
+        <h2 id="userName">Usuario</h2>
+        <p id="userStats">0 reportes • 0 apoyos</p>
+      </div>
+    </div>
+
+    <button class="logout-button" id="logoutButton">⏻ Salir</button>
+
+    <div class="nav-menu">
+      <a class="nav-item active" href="dashboard.html">🗺️ <span>Mapa</span></a>
+      <a class="nav-item" href="perfil.html">👤 <span>Perfil</span></a>
+      <a class="nav-item" href="estadisticas.html">📊 <span>Estadísticas</span></a>
+      <a class="nav-item" href="configuracion.html">⚙️ <span>Configuración</span></a>
+    </div>
+
+    <div class="reports-section">
+      <div class="section-header">
+        <span>Reportes cercanos</span>
+        <span id="reportCount">0</span>
+      </div>
+      <div id="reportList" class="report-list">
+        <div class="report-card urgent">
+          <div class="report-top">
+            <span class="badge red">Urgente</span>
+            <span class="distance">300m</span>
+          </div>
+          <h4>Bache</h4>
+          <p>Bache grande sobre avenida principal.</p>
+          <div class="report-footer">
+            <span>👤 angel</span>
+            <button>Ver</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <div class="topbar">
+      <div class="search-box">
+        <input type="text" placeholder="Buscar colonia, tipo o estado...">
+      </div>
+      <div class="top-actions">
+        <button class="filter-btn" id="filterNearby">📍 Cercanos</button>
+        <button class="filter-btn" id="filterUrgent">⚠️ Urgentes</button>
+        <button class="report-btn" id="reportButton">＋ Reportar</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><h3 id="totalReports">0</h3><p>Reportes Totales</p></div>
+      <div class="stat-card"><h3 id="urgentReports">0</h3><p>Urgentes</p></div>
+      <div class="stat-card"><h3 id="resolvedReports">0</h3><p>Resueltos</p></div>
+      <div class="stat-card"><h3 id="processReports">0</h3><p>En proceso</p></div>
+    </div>
+
+    <div class="map-container">
+      <div id="map"></div>
+      <button class="my-location-button" id="myLocationButton">📍</button>
+    </div>
+
+    <div class="charts-container">
+      <div class="chart-card">
+        <h3>Reportes por categoría</h3>
+        <canvas id="categoryChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Estados de reportes</h3>
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══════════════ MODAL NUEVO REPORTE ══════════════ -->
+<div class="modal-backdrop" id="reportModal">
+  <div class="report-modal">
+
+    <!-- Header -->
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-header-icon">📍</div>
+        <div>
+          <h3>Nuevo Reporte</h3>
+          <p>Ayuda a mejorar Monterrey</p>
+        </div>
+      </div>
+      <button class="modal-close" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body" id="reportForm">
+
+      <!-- TIPO -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-tag"></i> Tipo de incidencia</div>
+        <div class="tipo-grid">
+          <div class="tipo-opt tipo-bache selected" data-value="Bache">
+            <div class="tipo-icon">🕳️</div>
+            <div class="tipo-label">Bache</div>
+          </div>
+          <div class="tipo-opt tipo-alumbrado" data-value="Alumbrado">
+            <div class="tipo-icon">💡</div>
+            <div class="tipo-label">Alumbrado</div>
+          </div>
+          <div class="tipo-opt tipo-basura" data-value="Basura">
+            <div class="tipo-icon">🗑️</div>
+            <div class="tipo-label">Basura</div>
+          </div>
+          <div class="tipo-opt tipo-fuga" data-value="Fuga">
+            <div class="tipo-icon">💧</div>
+            <div class="tipo-label">Fuga agua</div>
+          </div>
+          <div class="tipo-opt tipo-vandal" data-value="Vandalismo">
+            <div class="tipo-icon">🔨</div>
+            <div class="tipo-label">Vandalismo</div>
+          </div>
+        </div>
+        <input type="hidden" id="reportType" value="Bache">
+      </div>
+
+      <!-- DESCRIPCIÓN -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-align-left"></i> Descripción</div>
+        <div class="field-wrap">
+          <textarea id="description" placeholder="Describe el problema con detalle: tamaño, riesgo, cuánto tiempo lleva así..."></textarea>
+        </div>
+      </div>
+
+      <!-- PRIORIDAD -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-fire"></i> Prioridad</div>
+        <div class="priority-row">
+          <div class="prio-opt sel-baja" data-val="Baja" data-nivel="baja">🟢 Baja</div>
+          <div class="prio-opt" data-val="Media" data-nivel="media">🟡 Media</div>
+          <div class="prio-opt" data-val="Alta" data-nivel="alta">🔴 Alta</div>
+        </div>
+        <input type="hidden" id="priority" value="Baja">
+      </div>
+
+      <!-- FOTO -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-camera"></i> Foto (opcional)</div>
+        <div class="foto-upload-area" id="fotoUploadArea">
+          <div class="foto-upload-icon">📷</div>
+          <div class="foto-upload-text">
+            <h4>Agregar fotografía</h4>
+            <p>JPG, PNG · Máx 5MB · Haz clic para seleccionar</p>
+          </div>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple>
+        <div class="foto-preview" id="fotoPreview"></div>
+      </div>
+
+      <!-- UBICACIÓN -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-location-dot"></i> Ubicación</div>
+        <div class="ubicacion-row">
+          <div class="ub-info">
+            <h4 id="locLabel">Sin ubicación seleccionada</h4>
+            <p id="locCoords">Haz clic en el mapa o usa tu ubicación actual</p>
+          </div>
+          <button type="button" class="btn-ub">
+            <i class="fa-solid fa-crosshairs"></i> Mi ubicación
+          </button>
+        </div>
+      </div>
+
+      <!-- COLONIA -->
+      <div>
+        <div class="field-label"><i class="fa-solid fa-map-pin"></i> Colonia / Referencia</div>
+        <div class="field-wrap">
+          <i class="fa-solid fa-map-pin fi"></i>
+          <input type="text" id="colonia" placeholder="Ej. Centro, Cumbres, San Nicolás...">
+        </div>
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button class="btn-cancel-modal" id="cancelReportBtn">Cancelar</button>
+      <button class="btn-send" id="saveReportBtn">
+        <i class="fa-solid fa-paper-plane"></i> Enviar reporte
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- OVERLAY (para compatibilidad con dashboard.js) -->
+<div class="overlay" id="overlay"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toastMsg">Listo</span></div>
+
+<!-- Tu lógica Firebase (única fuente de verdad: modal, tipo/prioridad,
+     ubicación, guardado de reportes, gráficas con datos reales) -->
+<script src="dashboard.js"></script>
+</body>
+</html>

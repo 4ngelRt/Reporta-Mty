@@ -1,0 +1,113 @@
+// ============================================================
+//  firestore.rules — Reporta MTY
+//  Reglas de seguridad de Firestore (control de acceso server-side)
+//
+//  CONTEXTO: el código del cliente (dashboard.js, admin.html) ya
+//  valida roles antes de mostrar botones de administrador, pero esa
+//  validación ocurre en el navegador y puede ser evadida fácilmente
+//  (editando el JS, o llamando a la API REST de Firestore directo
+//  con las credenciales del usuario). Sin estas reglas, CUALQUIER
+//  usuario autenticado podría, por ejemplo, escribir role:"admin" en
+//  su propio documento o leer/editar reportes de otros usuarios.
+//
+//  Esto es el equivalente, en un backend "serverless" como Firebase,
+//  a las "consultas preparadas" + "control de acceso basado en roles"
+//  que pide la actividad para un backend tradicional con SQL: aquí
+//  el "WHERE" de control de acceso lo aplica Firestore en el servidor,
+//  no JavaScript en el cliente.
+//
+//  Cómo desplegar:
+//    firebase deploy --only firestore:rules
+// ============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Lee el rol desde el documento del propio usuario que hace la
+    // petición (no desde el documento que se intenta modificar).
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isNotBlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.blocked != true;
+    }
+
+    // ── USERS ──────────────────────────────────────────────
+    // Cualquier usuario autenticado puede leer perfiles (se usan para
+    // mostrar nombre/avatar en reportes de otros usuarios).
+    // Solo el propio usuario puede escribir su perfil, y NUNCA puede
+    // cambiar su propio rol o su estado de bloqueo (eso evita que un
+    // usuario se autoasigne 'admin' editando la petición desde el
+    // cliente). Solo un admin puede cambiar role/blocked de otros.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == 'user' &&
+        request.resource.data.blocked == false;
+
+      allow update: if isNotBlocked() && (
+        (isOwner(userId) &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.blocked == resource.data.blocked)
+        || isAdmin()
+      );
+
+      allow delete: if isAdmin() || isOwner(userId);
+    }
+
+    // ── REPORTS ────────────────────────────────────────────
+    // Lectura pública para usuarios autenticados (mapa/dashboard).
+    // Creación: solo si el reporte queda asociado al uid del propio
+    // usuario que hace la petición (evita suplantar a otro usuario).
+    // Actualización: el dueño puede editar su reporte mientras está
+    // 'Abierto'; cualquier usuario autenticado puede incrementar
+    // 'supports' (apoyar); solo un admin puede cambiar 'status' o
+    // borrar un reporte de otra persona.
+    match /reports/{reportId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn() && isNotBlocked() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'Abierto' &&
+        request.resource.data.description.size() >= 10 &&
+        request.resource.data.description.size() <= 500;
+
+      allow update: if isSignedIn() && isNotBlocked() && (
+        isAdmin() ||
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId) ||
+        // Apoyar un reporte: solo se permite tocar 'supports'
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supports']))
+      );
+
+      allow delete: if isAdmin() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // ── AUDIT LOG ──────────────────────────────────────────
+    // Cualquier usuario autenticado puede crear entradas (login,
+    // logout, acciones propias), pero NADIE puede editarlas ni
+    // borrarlas desde el cliente (integridad del log de auditoría).
+    // Solo administradores pueden leer el log completo.
+    match /audit_log/{entryId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

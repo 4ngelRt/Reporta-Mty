@@ -1,0 +1,86 @@
+version: "3.9"
+
+# Levanta toda la infraestructura local de Reporta MTY:
+#   - db:        servidor de base de datos (PostgreSQL)
+#   - backend1/2: dos réplicas del servidor de aplicaciones (Node.js/Express)
+#   - nginx:     balanceador de carga + terminación SSL/TLS
+#
+# Uso:
+#   1) cp backend/.env.example backend/.env   (y ajusta DB_PASSWORD)
+#   2) sh scripts/generar-cert-local.sh        (certificado SSL de prueba)
+#   3) docker compose up --build
+#   4) https://localhost/api/health
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: reporta-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-reporta_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme_use_a_strong_password}
+      POSTGRES_DB: ${DB_NAME:-reporta_mty}
+    volumes:
+      - reporta_db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-reporta_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - reporta_net
+    # No se expone el puerto 5432 al host: solo accesible dentro de la red interna
+
+  backend1:
+    build: ./backend
+    container_name: reporta-backend-1
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: db
+      HOSTNAME: backend1
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - reporta_net
+
+  backend2:
+    build: ./backend
+    container_name: reporta-backend-2
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: db
+      HOSTNAME: backend2
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - reporta_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: reporta-nginx-lb
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend1
+      - backend2
+    networks:
+      - reporta_net
+
+networks:
+  reporta_net:
+    driver: bridge
+
+volumes:
+  reporta_db_data:

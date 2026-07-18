@@ -1,0 +1,7 @@
+location          = "Mexico Central"
+domain_name       = "api.reportamty.com"
+dns_zone_name     = "reportamty.com"
+container_image   = "reportamtyacr.azurecr.io/backend:latest"
+db_admin_password = "CAMBIA_ESTA_CONTRASENA"
+min_replicas       = 2
+max_replicas       = 5

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://raw.githubusercontent.com https://*.tile.openstreetmap.org https://firebasestorage.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com wss://*.firebaseio.com https://www.google.com; frame-src https://reportamty.firebaseapp.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estadísticas - Reporta MTY</title>
+
+<link rel="stylesheet" href="style.css">
+
+<!-- FIREBASE: antes esta página no verificaba sesión ni rol,
+     cualquiera podía abrir estadisticas.html sin haber iniciado sesión -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="dashboard-page">
+
+<div class="main-content">
+
+  <h1 style="margin-bottom:25px;">📊 Estadísticas</h1>
+
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <h3 id="statTotal">—</h3>
+      <p>Reportes Totales</p>
+    </div>
+
+    <div class="stat-card">
+      <h3 id="statResolved">—</h3>
+      <p>Resueltos</p>
+    </div>
+
+    <div class="stat-card">
+      <h3 id="statUrgent">—</h3>
+      <p>Urgentes</p>
+    </div>
+
+    <div class="stat-card">
+      <h3 id="statProcess">—</h3>
+      <p>En proceso</p>
+    </div>
+
+  </div>
+
+  <div class="charts-container">
+
+    <div class="chart-card">
+      <h3>Reportes por Categoría</h3>
+      <canvas id="chart1"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Estado de Reportes</h3>
+      <canvas id="chart2"></canvas>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ── FIREBASE ───────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyBTPfjUzikscBsLJ6w5a4BrQACpDD-rRQM",
+  authDomain:        "reportamty.firebaseapp.com",
+  projectId:         "reportamty",
+  storageBucket:     "reportamty.appspot.com",
+  messagingSenderId: "266718780340",
+  appId:             "1:266718780340:web:57b2b1e7e815c5c9b530e1"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+// ── AUDITORÍA ──────────────────────────────────────────────
+async function logAudit(eventType, details = {}) {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await db.collection('audit_log').add({
+      event: eventType,
+      userId: user.uid,
+      details,
+      userAgent: navigator.userAgent,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (e) {
+    console.warn('[Audit]', e.message);
+  }
+}
+
+// ── AUTH GUARD ─────────────────────────────────────────────
+// Antes: estadisticas.html no comprobaba sesión. Cualquier visitante
+// sin cuenta podía ver el panel directamente desde la URL.
+auth.onAuthStateChanged(async user => {
+  if (!user) {
+    window.location.href = 'index.html';
+    return;
+  }
+
+  // ── VERIFICACIÓN DE BLOQUEO ──────────────────────────────
+  const userDoc = await db.collection('users').doc(user.uid).get();
+  if (userDoc.exists && userDoc.data().blocked === true) {
+    await logAudit('BLOCKED_USER_KICKED', {});
+    alert('Tu cuenta ha sido bloqueada por un administrador.');
+    await auth.signOut();
+    window.location.href = 'index.html';
+    return;
+  }
+
+  loadRealStats();
+});
+
+// ── DATOS REALES DESDE FIRESTORE ──────────────────────────
+// Antes: los números y las gráficas estaban quemados en el HTML
+// (125, 42, 18, 65, etc.) y no reflejaban la base de datos real.
+async function loadRealStats() {
+  try {
+    const snapshot = await db.collection('reports').get();
+
+    let total = snapshot.size;
+    let resolved = 0, urgent = 0, process = 0;
+    const byType = { Bache: 0, Alumbrado: 0, Basura: 0, Fuga: 0, Vandalismo: 0 };
+    const byStatus = { Resuelto: 0, 'En proceso': 0, Abierto: 0 };
+
+    snapshot.forEach(doc => {
+      const r = doc.data();
+      if (r.status === 'Resuelto') resolved++;
+      if (r.status === 'En proceso') process++;
+      if (r.priority === 'Alta') urgent++;
+      if (byType.hasOwnProperty(r.type)) byType[r.type]++;
+      if (byStatus.hasOwnProperty(r.status)) byStatus[r.status]++;
+    });
+
+    document.getElementById('statTotal').textContent    = total;
+    document.getElementById('statResolved').textContent = resolved;
+    document.getElementById('statUrgent').textContent   = urgent;
+    document.getElementById('statProcess').textContent  = process;
+
+    renderCharts(byType, byStatus);
+  } catch (e) {
+    console.error('[Estadisticas]', e);
+  }
+}
+
+function renderCharts(byType, byStatus) {
+  new Chart(document.getElementById('chart1'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(byType),
+      datasets: [{
+        label: 'Cantidad',
+        data: Object.values(byType)
+      }]
+    }
+  });
+
+  new Chart(document.getElementById('chart2'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(byStatus),
+      datasets: [{
+        data: Object.values(byStatus)
+      }]
+    }
+  });
+}
+</script>
+
+</body>
+</html>

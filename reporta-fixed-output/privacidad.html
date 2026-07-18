@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://raw.githubusercontent.com https://*.tile.openstreetmap.org https://firebasestorage.googleapis.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com wss://*.firebaseio.com https://www.google.com; frame-src https://reportamty.firebaseapp.com; object-src 'none'; base-uri 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviso de Privacidad - Reporta MTY</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #050d1a;
+    color: rgba(232,237,245,0.85);
+    line-height: 1.65;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 6%;
+    background: rgba(5,13,26,0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .topbar .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; color: #e8edf5; text-decoration: none; font-size: 1.05rem;
+  }
+
+  .topbar .brand .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, #1d6ef5, #0af);
+  }
+
+  .topbar a.back {
+    color: #3b9eff; text-decoration: none; font-size: 0.85rem; font-weight: 600;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 60px 24px 100px; }
+
+  .eyebrow {
+    color: #3b9eff; font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px;
+  }
+
+  h1 {
+    font-size: 2.1rem; font-weight: 800; color: #ffffff;
+    margin-bottom: 10px; letter-spacing: -0.01em;
+  }
+
+  .updated {
+    color: rgba(232,237,245,0.45); font-size: 0.85rem; margin-bottom: 44px;
+  }
+
+  h2 {
+    font-size: 1.15rem; font-weight: 700; color: #ffffff;
+    margin-top: 44px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  h2 i { color: #3b9eff; font-size: 1rem; }
+
+  p { margin-bottom: 14px; color: rgba(232,237,245,0.75); font-size: 0.96rem; }
+
+  ul { margin: 10px 0 14px 0; padding-left: 0; list-style: none; }
+
+  li {
+    position: relative; padding-left: 22px; margin-bottom: 10px;
+    color: rgba(232,237,245,0.75); font-size: 0.95rem;
+  }
+
+  li::before {
+    content: '';
+    position: absolute; left: 0; top: 9px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #3b9eff;
+  }
+
+  strong { color: #e8edf5; font-weight: 600; }
+
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin: 18px 0;
+  }
+
+  .card-title {
+    font-weight: 700; color: #3b9eff; font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  th { color: #3b9eff; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  td { color: rgba(232,237,245,0.75); }
+
+  .contact-box {
+    background: linear-gradient(135deg, rgba(29,110,245,0.12), rgba(0,170,255,0.06));
+    border: 1px solid rgba(59,158,255,0.25);
+    border-radius: 14px;
+    padding: 24px;
+    margin-top: 36px;
+  }
+
+  .contact-box p { margin-bottom: 8px; }
+  .contact-box .placeholder { color: #ffd740; font-weight: 600; }
+
+  .badge-academic {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,215,64,0.1); border: 1px solid rgba(255,215,64,0.3);
+    color: #ffd740; font-size: 0.78rem; font-weight: 600;
+    padding: 8px 14px; border-radius: 100px; margin-bottom: 30px;
+  }
+
+  footer {
+    text-align: center; padding: 30px 24px;
+    color: rgba(232,237,245,0.35); font-size: 0.8rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    .wrap { padding: 40px 18px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="brand"><span class="dot"></span> Reporta MTY</a>
+  <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Volver al inicio</a>
+</div>
+
+<div class="wrap">
+
+  <div class="badge-academic">
+    <i class="fa-solid fa-graduation-cap"></i>
+    Proyecto académico — no constituye una entidad comercial real
+  </div>
+
+  <div class="eyebrow">Documento legal</div>
+  <h1>Aviso de Privacidad</h1>
+  <p class="updated">Última actualización: 17 de junio de 2026</p>
+
+  <p>
+    Reporta MTY ("la aplicación", "nosotros") es un proyecto desarrollado con fines
+    académicos para una actividad universitaria sobre codificación segura de
+    aplicaciones web. Este Aviso de Privacidad se redacta conforme a la
+    <strong>Ley Federal de Protección de Datos Personales en Posesión de los
+    Particulares (LFPDPPP)</strong> de México, con el propósito de informarte de
+    manera clara qué datos personales recaba la aplicación, para qué se usan y
+    qué derechos tienes sobre ellos.
+  </p>
+
+  <h2><i class="fa-solid fa-id-card"></i> Responsable del tratamiento</h2>
+  <p>
+    El responsable del tratamiento de tus datos personales dentro de este proyecto
+    es el equipo desarrollador de Reporta MTY, como parte de una actividad académica.
+    No existe una persona moral (empresa) constituida detrás de esta aplicación.
+  </p>
+
+  <h2><i class="fa-solid fa-database"></i> Datos personales que recabamos</h2>
+  <p>Para que la aplicación funcione, recabamos los siguientes datos:</p>
+
+  <table>
+    <tr><th>Dato</th><th>¿Cuándo se recaba?</th></tr>
+    <tr><td>Nombre y apellido</td><td>Registro de cuenta y edición de perfil</td></tr>
+    <tr><td>Correo electrónico</td><td>Registro con correo o inicio de sesión con Google</td></tr>
+    <tr><td>Número de teléfono</td><td>Inicio de sesión por SMS o edición de perfil</td></tr>
+    <tr><td>Fotografía de perfil</td><td>Si decides subir una en Configuración</td></tr>
+    <tr><td>Colonia / referencia y ubicación GPS</td><td>Al crear un reporte ciudadano</td></tr>
+    <tr><td>Fotografías del incidente reportado</td><td>Al adjuntar evidencia a un reporte (opcional)</td></tr>
+    <tr><td>Biografía breve</td><td>Si la agregas en Configuración (opcional)</td></tr>
+    <tr><td>Dirección IP y datos del navegador</td><td>De forma automática, por motivos de seguridad</td></tr>
+  </table>
+
+  <p>
+    No solicitamos datos personales sensibles (origen étnico, salud, religión,
+    afiliación sindical o política, preferencia sexual, entre otros) y te pedimos
+    no incluirlos en la descripción de tus reportes.
+  </p>
+
+  <h2><i class="fa-solid fa-bullseye"></i> Finalidades del tratamiento</h2>
+  <p>Tus datos personales se utilizan para las siguientes finalidades, necesarias para el servicio:</p>
+  <ul>
+    <li>Crear y administrar tu cuenta de usuario.</li>
+    <li>Permitirte iniciar sesión mediante correo y contraseña, cuenta de Google o número telefónico.</li>
+    <li>Publicar tus reportes ciudadanos (bache, alumbrado, basura, fuga de agua, vandalismo) con su ubicación, para que otros usuarios y, en su caso, autoridades puedan visualizarlos en el mapa.</li>
+    <li>Mostrar tu nombre de forma pública junto a los reportes que creas, como medida de transparencia comunitaria.</li>
+    <li>Permitir que otros usuarios apoyen reportes existentes.</li>
+    <li>Generar estadísticas agregadas sobre incidencias reportadas en la ciudad.</li>
+    <li>Mantener un registro de auditoría de seguridad (inicios de sesión, cambios de contraseña, acciones administrativas) para proteger tu cuenta y detectar actividad sospechosa.</li>
+  </ul>
+
+  <p>No utilizamos finalidades secundarias como mercadotecnia, publicidad o venta de datos a terceros.</p>
+
+  <h2><i class="fa-solid fa-share-nodes"></i> Transferencia de datos</h2>
+  <div class="card">
+    <div class="card-title">Proveedor de infraestructura</div>
+    <p style="margin-bottom:0;">
+      Los datos de Reporta MTY se almacenan y procesan utilizando los servicios de
+      <strong>Firebase</strong> (Google LLC), que actúa como encargado del
+      tratamiento conforme a sus propias políticas de seguridad y privacidad.
+      No compartimos tus datos personales con ningún otro tercero ajeno a esta
+      infraestructura técnica.
+    </p>
+  </div>
+
+  <p>
+    Tu nombre y el contenido de tus reportes (tipo, descripción, ubicación, fotos)
+    son visibles para cualquier persona con una cuenta dentro de la aplicación,
+    ya que esa es la naturaleza de un sistema de reportes ciudadanos colaborativo.
+  </p>
+
+  <h2><i class="fa-solid fa-shield-halved"></i> Medidas de seguridad</h2>
+  <p>Aplicamos las siguientes medidas técnicas para proteger tus datos personales:</p>
+  <ul>
+    <li>Cifrado de contraseñas gestionado por Firebase Authentication.</li>
+    <li>Reglas de seguridad de Firestore y Storage que restringen el acceso a los datos según el rol del usuario.</li>
+    <li>Validación y sanitización de datos de entrada para prevenir inyección de código.</li>
+    <li>Tokens de protección contra ataques de falsificación de solicitudes (CSRF).</li>
+    <li>Comunicación cifrada mediante HTTPS/TLS.</li>
+    <li>Registro de auditoría de eventos relevantes de seguridad.</li>
+  </ul>
+
+  <h2><i class="fa-solid fa-user-shield"></i> Derechos ARCO</h2>
+  <p>
+    Como titular de tus datos personales, tienes derecho a <strong>Acceder</strong> a
+    ellos, <strong>Rectificarlos</strong> si son inexactos, <strong>Cancelarlos</strong>
+    cuando consideres que no se requieren para alguna de las finalidades señaladas, y
+    <strong>Oponerte</strong> a su tratamiento para fines específicos (derechos ARCO).
+  </p>
+  <p>
+    También puedes revocar el consentimiento que, en su caso, nos hayas otorgado, y
+    puedes ejercer estos derechos directamente desde la sección
+    <strong>Configuración</strong> de tu cuenta (editar tus datos o eliminar tu cuenta),
+    o contactándonos por el medio indicado abajo.
+  </p>
+
+  <h2><i class="fa-solid fa-clock"></i> Conservación de los datos</h2>
+  <p>
+    Tus datos se conservan mientras tu cuenta permanezca activa. Si eliminas tu
+    cuenta desde Configuración, tu perfil se elimina de la base de datos; los
+    reportes que hayas creado pueden conservarse de forma anónima como parte del
+    historial público de incidencias de la ciudad, salvo que solicites expresamente
+    su eliminación.
+  </p>
+
+  <h2><i class="fa-solid fa-pen"></i> Cambios a este aviso</h2>
+  <p>
+    Este Aviso de Privacidad puede actualizarse conforme evolucione el proyecto.
+    Cualquier cambio relevante se reflejará en esta misma página, indicando la
+    fecha de la última actualización.
+  </p>
+
+  <div class="contact-box">
+    <div class="card-title" style="color:#3b9eff;">Contacto y ejercicio de derechos ARCO</div>
+    <p>Para cualquier duda sobre este aviso o para ejercer tus derechos ARCO, contáctanos en:</p>
+    <p class="placeholder">[correo de contacto]</p>
+    <p style="margin-bottom:0; font-size:0.85rem; color:rgba(232,237,245,0.55);">
+      Por ser un proyecto académico, este canal de contacto puede sustituirse por
+      el correo institucional del equipo desarrollador antes de la entrega final.
+    </p>
+  </div>
+
+</div>
+
+<footer>
+  © 2026 Reporta MTY · Proyecto académico de codificación segura · Monterrey, Nuevo León
+</footer>
+
+</body>
+</html>

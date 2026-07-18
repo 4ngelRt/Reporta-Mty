@@ -1,0 +1,15 @@
+{
+  "name": "Reporta Monterrey",
+  "short_name": "ReportaMTY",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0d0d25",
+  "theme_color": "#0d0d25",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
